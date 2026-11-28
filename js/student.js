@@ -227,22 +227,12 @@ export function createStudentController({ el, store, reportError, clearError }) 
     announceQuestion();
   }
 
-  function nextUnansweredIndex() {
-    const total = state.answers.length;
-    for (let step = 1; step <= total; step += 1) {
-      const index = (state.index + step) % total;
-      if (!state.answers[index]) return index;
-    }
-    return -1;
-  }
-
   function goNext() {
-    const index = nextUnansweredIndex();
-    if (index === -1) {
-      speech.say(getLangPack(state.lang).allAnswered, { lang: state.lang });
+    if (state.index >= state.questions.length - 1) {
+      speech.say(getLangPack(state.lang).lastQuestionNotice, { lang: state.lang });
       return;
     }
-    state.index = index;
+    state.index += 1;
     announceQuestion();
   }
 
@@ -272,7 +262,7 @@ export function createStudentController({ el, store, reportError, clearError }) 
       speech.say(`${summaryText()} Say submit again to send your exam, or say repeat or before to keep going.`, { lang: PROMPT_LANG });
       return;
     }
-    if (!jumpToUnconfirmed('Your exam is not submitted yet, because this answer is not confirmed.')) return;
+    if (!jumpToUnconfirmed(getLangPack(state.lang).submitBlockedUnconfirmed)) return;
     submitExam();
   }
 

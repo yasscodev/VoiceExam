@@ -88,11 +88,12 @@ test('submit reads the summary first, and a second submit is needed to finish', 
     await say('confirm');
     await say('Berlin');
 
-    // With every question answered, next says so instead of starting the submit flow.
+    // Next on the last question says so and does not start the submit flow.
     const beforeNext = spoken.length;
     el.next.handlers.click();
     await waitForListening();
-    assert.match(spoken.slice(beforeNext).join(' | '), /All questions are answered\./);
+    assert.match(spoken.slice(beforeNext).join(' | '), /You are already on the last question/);
+    assert.doesNotMatch(spoken.slice(beforeNext).join(' | '), /Say submit again/);
 
     // First submit: the summary is spoken, and the student is asked to say submit again.
     let mark = spoken.length;
@@ -108,9 +109,18 @@ test('submit reads the summary first, and a second submit is needed to finish', 
     el.submit.handlers.click();
     await waitForListening();
     assert.match(spoken.slice(mark).join(' | '), /not submitted yet/);
+    assert.match(spoken.slice(mark).join(' | '), /say change to leave this question empty/);
     assert.doesNotMatch(spoken.join(' | '), /Exam submitted/);
 
     await say('confirm');
+
+    // Next on the last question again says so, and does not submit.
+    mark = spoken.length;
+    el.next.handlers.click();
+    await waitForListening();
+    assert.match(spoken.slice(mark).join(' | '), /You are already on the last question/);
+    assert.doesNotMatch(spoken.slice(mark).join(' | '), /Say submit again/);
+
     mark = spoken.length;
     el.submit.handlers.click();
     await waitForListening();
