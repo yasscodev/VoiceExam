@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>VoiceExam</title>
+  <link rel="icon" href="data:,">
   <style>
     :root {
       --bg: #000;
@@ -124,35 +125,115 @@
     form.typed { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; }
     form.typed label { flex-basis: 100%; margin-top: 0; }
     form.typed input { flex: 1 1 260px; }
+
+    .topbar {
+      position: relative;
+      z-index: 300;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+    .topbar h1 { margin: 0; }
+
+    .gate {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      padding: 120px 24px 24px;
+      text-align: center;
+    }
+    .gate-button { width: 100%; max-width: 760px; min-height: 220px; font-size: 2.2rem; }
+
+    .pair-code {
+      font-family: "Courier New", Courier, monospace;
+      font-size: clamp(3rem, 14vw, 7rem);
+      font-weight: bold;
+      color: var(--accent);
+      letter-spacing: 0.2em;
+      text-align: center;
+      margin: 24px 0;
+    }
+
+    input[type="number"], input[type="file"], select {
+      font: inherit;
+      color: var(--fg);
+      background: #000;
+      border: 3px solid var(--fg);
+      border-radius: 8px;
+      padding: 10px;
+      min-height: 56px;
+    }
+    input[type="file"] { display: block; width: 100%; }
+    select { min-width: 220px; }
+    .grade-form label input[type="number"] { width: 10rem; display: block; }
+    .grade-form label { margin-top: 12px; }
+    .grade-form textarea { min-height: 96px; }
+
+    .choice-list { display: flex; flex-direction: column; gap: 12px; }
+    .choice-list button { width: 100%; text-align: left; font-size: 1.4rem; }
+
+    .cards { display: grid; gap: 20px; }
+    .card {
+      border: 3px solid var(--fg);
+      border-radius: 8px;
+      padding: 16px;
+      background: var(--panel);
+    }
+    .card h3 { margin-top: 0; }
+    .card-status { font-size: 1.5rem; font-weight: bold; color: var(--accent); }
+    .card-answers { padding-left: 24px; }
+    .card-answers li { margin-bottom: 10px; }
+    .card-message { font-weight: bold; min-height: 1.5em; }
+
+    details summary {
+      font-size: 1.3rem;
+      font-weight: bold;
+      min-height: 48px;
+      padding: 8px 0;
+      cursor: pointer;
+    }
+    details summary:focus-visible { outline: 5px solid var(--focus); outline-offset: 3px; }
+
+    .grade { font-size: 2rem; font-weight: bold; color: var(--accent); min-height: 1.5em; }
   </style>
 </head>
 <body>
 <main>
-  <h1>VoiceExam</h1>
-  <p class="subtitle">Answer exam questions by voice. Use Google Chrome on a laptop with a microphone.</p>
+  <header class="topbar">
+    <h1>VoiceExam</h1>
+    <button id="btn-examiner" class="secondary" type="button">Examiner login</button>
+  </header>
 
   <div id="compat" class="banner" role="status" hidden></div>
+  <div id="connection" class="banner error" role="status" hidden>
+    <p>Lost the connection to the VoiceExam server. Trying to reconnect. If this continues, make sure the server is running.</p>
+  </div>
 
   <div id="error" class="banner error" role="alert" hidden>
     <p id="error-text"></p>
     <button id="btn-retry" class="secondary" type="button" hidden>Retry</button>
   </div>
 
-  <section id="setup-view" aria-labelledby="setup-title">
-    <h2 id="setup-title">1. Enter the exam</h2>
-    <label for="exam-input">Questions and answer choices</label>
-    <p class="hint">
-      Start each question with a number, such as <strong>1.</strong>, and list choices as
-      <strong>A)</strong>, <strong>B)</strong>, and so on. Without numbers, separate questions with blank lines.
-    </p>
-    <textarea id="exam-input" spellcheck="false"></textarea>
-    <h3>Questions found</h3>
-    <ol id="preview" class="preview"></ol>
-    <div class="controls">
-      <button id="btn-sample" class="secondary" type="button">Load sample exam</button>
-      <button id="btn-start" type="button">Start exam</button>
-    </div>
-  </section>
+  <div id="student-root">
+    <section id="gate" class="gate" aria-labelledby="gate-title">
+      <h2 id="gate-title">VoiceExam</h2>
+      <button id="gate-start" class="gate-button" type="button">Tap or press any key to start</button>
+    </section>
+
+    <section id="pair-view" aria-labelledby="pair-title">
+      <h2 id="pair-title" tabindex="-1">Your pairing code</h2>
+      <p class="hint">Your examiner enters this code on their device to pair with you.</p>
+      <p id="pair-code" class="pair-code">Starting...</p>
+      <p id="pair-status" class="status"></p>
+    </section>
 
   <section id="exam-view" aria-label="Exam" hidden>
     <p id="progress" class="label"></p>
@@ -169,7 +250,7 @@
     <div class="controls">
       <button id="btn-confirm" type="button">Confirm</button>
       <button id="btn-change" class="secondary" type="button">Change</button>
-      <button id="btn-finish" class="danger" type="button">Finish exam</button>
+      <button id="btn-submit" class="danger" type="button">Submit exam</button>
     </div>
     <form id="typed-form" class="typed">
       <label for="typed-input">Type a command or answer (keyboard backup)</label>
@@ -182,623 +263,94 @@
   </section>
 
   <section id="results-view" aria-label="Results" hidden>
-    <h2 id="results-title" tabindex="-1">Exam finished</h2>
+    <h2 id="results-title" tabindex="-1">Exam submitted</h2>
     <p id="summary"></p>
+    <p id="grade" class="grade" role="status"></p>
     <div class="controls">
       <button id="btn-download" type="button">Download answers (.txt)</button>
-      <button id="btn-restart" class="secondary" type="button">Start a new exam</button>
+      <button id="btn-restart" class="secondary" type="button">Start over with a new code</button>
     </div>
     <ol id="results" class="results"></ol>
   </section>
+  </div>
+
+  <section id="examiner-login" aria-labelledby="login-title" hidden>
+    <h2 id="login-title" tabindex="-1">Examiner sign-in</h2>
+    <p class="hint">This is a demo. Signing in does not check any account. It opens a demo professor account.</p>
+    <div class="controls">
+      <button id="btn-microsoft" type="button">Sign in with Microsoft</button>
+      <button id="btn-back-student" class="secondary" type="button">Back to student page</button>
+    </div>
+  </section>
+
+  <section id="examiner-app" aria-label="Examiner" hidden>
+    <p id="prof-name" class="label"></p>
+    <nav class="controls" aria-label="Examiner sections">
+      <button id="nav-classes" type="button">Pair students</button>
+      <button id="nav-upload" class="secondary" type="button">Upload exam</button>
+      <button id="nav-monitor" class="secondary" type="button">Live monitor</button>
+      <button id="btn-signout" class="secondary" type="button">Sign out</button>
+    </nav>
+    <div id="ex-message" class="banner" role="status" hidden></div>
+
+    <section id="ex-classes" aria-labelledby="classes-title">
+      <h2 id="classes-title" tabindex="-1">Choose a class</h2>
+      <div id="class-list" class="choice-list"></div>
+    </section>
+
+    <section id="ex-students" aria-labelledby="students-title" hidden>
+      <h2 id="students-title" tabindex="-1">Choose a student</h2>
+      <div class="controls">
+        <button id="btn-back-classes" class="secondary" type="button">Back to classes</button>
+      </div>
+      <div id="student-list" class="choice-list"></div>
+    </section>
+
+    <section id="ex-pair" aria-labelledby="link-title" hidden>
+      <h2 id="link-title" tabindex="-1">Link a device</h2>
+      <form id="pair-form">
+        <label for="pair-input">Pairing code shown on the student's device</label>
+        <input id="pair-input" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <p id="pair-error" class="banner error" role="alert" hidden></p>
+        <div class="controls">
+          <button id="btn-link" type="submit">Link device</button>
+          <button id="btn-back-students" class="secondary" type="button">Back to students</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="ex-upload" aria-labelledby="upload-title" hidden>
+      <h2 id="upload-title" tabindex="-1">Upload exam</h2>
+      <label for="exam-file">Load a .txt file</label>
+      <input id="exam-file" type="file" accept=".txt,text/plain">
+      <label for="exam-input">Questions and answer choices</label>
+      <p class="hint">
+        Separate questions with a blank line. Put the answer choices on the lines under each question, such as <strong>A) Paris</strong>.
+      </p>
+      <textarea id="exam-input" spellcheck="false"></textarea>
+      <label for="exam-lang">Reading language</label>
+      <select id="exam-lang">
+        <option value="en-US">English</option>
+        <option value="fr-FR">French</option>
+        <option value="ar-SA">Arabic</option>
+      </select>
+      <h3>Questions found</h3>
+      <ol id="preview" class="preview"></ol>
+      <div class="controls">
+        <button id="btn-sample" class="secondary" type="button">Load sample exam</button>
+        <button id="btn-send" type="button">Send exam to 0 students</button>
+      </div>
+    </section>
+
+    <section id="ex-monitor" aria-labelledby="monitor-title" hidden>
+      <h2 id="monitor-title" tabindex="-1">Live monitor</h2>
+      <p id="monitor-empty" class="hint"></p>
+      <div id="cards" class="cards"></div>
+    </section>
+  </section>
 </main>
 
-<script>
-(() => {
-  'use strict';
-
-  const LANG = 'en-US';
-  const MAX_LOG_ENTRIES = 40;
-  const QUESTION_RE = /^(?:question\s*)?(\d+)\s*[.):]\s*(.*)$/i;
-  const CHOICE_RE = /^\(?([A-Ea-e])(?:\)\s*|\.\s+)(.+)$/;
-
-  const SAMPLE_EXAM = `1. What is the capital of Morocco?
-A) Casablanca
-B) Rabat
-C) Marrakesh
-D) Fez
-
-2. Which planet is closest to the Sun?
-A) Venus
-B) Mercury
-C) Earth
-D) Mars
-
-3. In one sentence, why is the sky blue?`;
-
-  const RECOGNITION_ERRORS = {
-    'not-allowed': 'Microphone access is blocked. Allow the microphone for this site in Chrome, then press Retry.',
-    'service-not-allowed': 'Microphone access is blocked. Allow the microphone for this site in Chrome, then press Retry.',
-    'audio-capture': 'No microphone was found. Connect a microphone, then press Retry.',
-    'network': 'Speech recognition could not reach its online service. Check your internet connection, then press Retry.'
-  };
-
-  const $ = (id) => document.getElementById(id);
-  const el = {
-    compat: $('compat'),
-    error: $('error'),
-    errorText: $('error-text'),
-    retry: $('btn-retry'),
-    setup: $('setup-view'),
-    examInput: $('exam-input'),
-    preview: $('preview'),
-    sample: $('btn-sample'),
-    start: $('btn-start'),
-    exam: $('exam-view'),
-    progress: $('progress'),
-    question: $('question'),
-    choices: $('choices'),
-    answer: $('answer'),
-    status: $('status'),
-    repeat: $('btn-repeat'),
-    before: $('btn-before'),
-    after: $('btn-after'),
-    confirm: $('btn-confirm'),
-    change: $('btn-change'),
-    finish: $('btn-finish'),
-    typedForm: $('typed-form'),
-    typedInput: $('typed-input'),
-    interim: $('interim'),
-    log: $('log'),
-    results: $('results-view'),
-    summary: $('summary'),
-    resultList: $('results'),
-    download: $('btn-download'),
-    restart: $('btn-restart')
-  };
-
-  const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const ttsSupported = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
-
-  const state = { questions: [], answers: [], index: 0, running: false };
-  let recognition = null;
-  let wantListening = false;
-  let speaking = false;
-  let speechToken = 0;
-  let retryAction = null;
-
-  function parseExam(source) {
-    const lines = source.split(/\r?\n/).map((line) => line.trim());
-    const numbered = lines.some((line) => QUESTION_RE.test(line));
-    const questions = [];
-    let current = null;
-
-    for (const line of lines) {
-      if (!line) {
-        if (!numbered) current = null;
-        continue;
-      }
-      const start = numbered ? QUESTION_RE.exec(line) : null;
-      if (start) {
-        current = { text: start[2], choices: [] };
-        questions.push(current);
-        continue;
-      }
-      if (!current) {
-        current = { text: '', choices: [] };
-        questions.push(current);
-      }
-      const choice = CHOICE_RE.exec(line);
-      if (choice) {
-        current.choices.push({ label: choice[1].toUpperCase(), text: choice[2].trim() });
-      } else if (current.choices.length) {
-        const last = current.choices[current.choices.length - 1];
-        last.text += ' ' + line;
-      } else {
-        current.text = current.text ? current.text + ' ' + line : line;
-      }
-    }
-
-    return questions
-      .filter((q) => q.text)
-      .map((q, i) => ({ number: i + 1, text: q.text, choices: q.choices }));
-  }
-
-  function normalize(text) {
-    return text
-      .toLowerCase()
-      .replace(/[^\p{L}\p{N}\s]/gu, ' ')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .replace(/^please /, '')
-      .replace(/ please$/, '');
-  }
-
-  function say(text, { resume = true } = {}) {
-    const token = ++speechToken;
-    stopListening();
-    logEntry('App', text);
-    speaking = true;
-    updateStatus();
-
-    let finished = false;
-    const done = () => {
-      if (finished || token !== speechToken) return;
-      finished = true;
-      clearTimeout(watchdog);
-      speaking = false;
-      if (resume && state.running) startListening();
-      else updateStatus();
-    };
-    // Some browsers never fire onend for speech; this keeps the flow moving.
-    const watchdog = setTimeout(done, 3000 + text.length * 100);
-
-    if (!ttsSupported) {
-      done();
-      return;
-    }
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = LANG;
-    utterance.rate = 0.95;
-    utterance.onend = done;
-    utterance.onerror = done;
-    speechSynthesis.cancel();
-    speechSynthesis.speak(utterance);
-  }
-
-  function createRecognition() {
-    const r = new SpeechRecognitionCtor();
-    r.lang = LANG;
-    r.continuous = false;
-    r.interimResults = true;
-    r.maxAlternatives = 1;
-    r.onresult = onRecognitionResult;
-    r.onerror = onRecognitionError;
-    r.onend = onRecognitionEnd;
-    return r;
-  }
-
-  function startListening() {
-    if (!recognition || !state.running) return;
-    wantListening = true;
-    if (!speaking) {
-      try {
-        recognition.start();
-      } catch (_) {
-        // Already listening, or still stopping; onend restarts it.
-      }
-    }
-    updateStatus();
-  }
-
-  function stopListening() {
-    wantListening = false;
-    if (recognition) {
-      try { recognition.abort(); } catch (_) { /* not running */ }
-    }
-    updateStatus();
-  }
-
-  function onRecognitionResult(event) {
-    let finalText = '';
-    let interimText = '';
-    let sawFinal = false;
-    for (let i = event.resultIndex; i < event.results.length; i++) {
-      const result = event.results[i];
-      if (result.isFinal) {
-        sawFinal = true;
-        finalText += result[0].transcript;
-      } else {
-        interimText += result[0].transcript;
-      }
-    }
-    el.interim.textContent = interimText ? `Hearing: ${interimText}` : '';
-    if (!sawFinal) return;
-
-    wantListening = false;
-    handleInput(finalText, 'Heard');
-  }
-
-  function onRecognitionError(event) {
-    if (event.error === 'no-speech' || event.error === 'aborted') return;
-    wantListening = false;
-    reportError(
-      RECOGNITION_ERRORS[event.error] || `Speech recognition stopped with the error ${event.error}. Press Retry.`,
-      startListening
-    );
-  }
-
-  function onRecognitionEnd() {
-    el.interim.textContent = '';
-    if (wantListening) {
-      setTimeout(() => {
-        if (wantListening && state.running) startListening();
-      }, 300);
-    }
-    updateStatus();
-  }
-
-  function updateStatus() {
-    let text = '';
-    if (state.running) {
-      if (speaking) text = 'Speaking. Please wait.';
-      else if (wantListening) text = 'Listening. Say your answer, or say repeat, before, or after.';
-      else text = 'Voice input is off. Use the buttons or type below.';
-    }
-    el.status.textContent = text;
-  }
-
-  function reportError(message, onRetry = null) {
-    el.errorText.textContent = message;
-    el.error.hidden = false;
-    retryAction = onRetry;
-    el.retry.hidden = !onRetry;
-    say(message, { resume: false });
-  }
-
-  function clearError() {
-    el.error.hidden = true;
-    el.retry.hidden = true;
-    retryAction = null;
-  }
-
-  function microphoneErrorMessage(err) {
-    switch (err && err.name) {
-      case 'NotAllowedError':
-      case 'SecurityError':
-        return 'Microphone access was denied. Click the camera or microphone icon in the address bar, allow the microphone, then press Retry.';
-      case 'NotFoundError':
-        return 'No microphone was found. Connect a microphone, then press Retry.';
-      case 'NotReadableError':
-        return 'The microphone is being used by another app. Close that app, then press Retry.';
-      default:
-        return `The microphone could not be opened: ${err && err.message ? err.message : err}. Press Retry.`;
-    }
-  }
-
-  async function checkMicrophone() {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      reportError('This browser cannot use the microphone. Use Google Chrome on a laptop.', startExam);
-      return false;
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      stream.getTracks().forEach((track) => track.stop());
-      return true;
-    } catch (err) {
-      reportError(microphoneErrorMessage(err), startExam);
-      return false;
-    }
-  }
-
-  function current() {
-    return state.questions[state.index];
-  }
-
-  function announceQuestion(prefix = '') {
-    const q = current();
-    const total = state.questions.length;
-    const answer = state.answers[state.index];
-    const parts = [prefix, `Question ${state.index + 1} of ${total}.`, q.text];
-    for (const choice of q.choices) {
-      parts.push(`Option ${choice.label}: ${choice.text}.`);
-    }
-    if (answer && !answer.confirmed) {
-      parts.push(`Your answer is ${answer.text}. Say confirm to keep it, or change to answer again.`);
-    } else if (answer) {
-      parts.push(`Your confirmed answer is ${answer.text}. Say a new answer to replace it, or say after to move on.`);
-    } else {
-      parts.push('Say your answer, or say repeat, before, or after.');
-    }
-    renderExam();
-    say(parts.filter(Boolean).join(' '));
-  }
-
-  function renderExam() {
-    const q = current();
-    const total = state.questions.length;
-    el.progress.textContent = `Question ${state.index + 1} of ${total}`;
-    el.question.textContent = q.text;
-    el.choices.replaceChildren(
-      ...q.choices.map((choice) => {
-        const li = document.createElement('li');
-        li.textContent = `${choice.label}) ${choice.text}`;
-        return li;
-      })
-    );
-    const answer = state.answers[state.index];
-    if (!answer) {
-      el.answer.textContent = 'No answer yet.';
-    } else if (answer.confirmed) {
-      el.answer.textContent = `Confirmed: ${answer.text}`;
-    } else {
-      el.answer.textContent = `Waiting for confirmation: ${answer.text}. Say confirm or change.`;
-    }
-    el.after.textContent = state.index === total - 1 ? 'After (finish exam)' : 'After';
-  }
-
-  function handleInput(raw, source) {
-    if (!state.running) return;
-    if (raw.trim()) logEntry(source, raw.trim());
-
-    const cmd = normalize(raw);
-    if (!cmd) {
-      say('Sorry, I did not catch that. Please try again.');
-      return;
-    }
-
-    switch (cmd) {
-      case 'repeat':
-        announceQuestion();
-        return;
-      case 'before':
-        goBefore();
-        return;
-      case 'after':
-        goAfter();
-        return;
-      case 'confirm':
-        confirmAnswer();
-        return;
-      case 'change':
-        changeAnswer();
-        return;
-    }
-
-    const answer = state.answers[state.index];
-    if (answer && !answer.confirmed) {
-      say('Please say confirm to keep your answer, or change to answer again.');
-      return;
-    }
-    saveAnswer(raw.trim());
-  }
-
-  function goBefore() {
-    if (state.index === 0) {
-      say('You are already on the first question. Say after to go to the next question.');
-      return;
-    }
-    state.index--;
-    announceQuestion();
-  }
-
-  function goAfter() {
-    if (state.index === state.questions.length - 1) {
-      finishExam();
-      return;
-    }
-    state.index++;
-    announceQuestion();
-  }
-
-  function saveAnswer(text) {
-    state.answers[state.index] = { text, confirmed: false };
-    renderExam();
-    say(`You answered: ${text}. Say confirm to keep this answer, or change to answer again.`);
-  }
-
-  function confirmAnswer() {
-    const answer = state.answers[state.index];
-    if (!answer) {
-      say('There is no answer to confirm yet. Please say your answer.');
-      return;
-    }
-    answer.confirmed = true;
-    if (state.index === state.questions.length - 1) {
-      renderExam();
-      say('Answer confirmed. This is the last question. Say after to finish the exam, or before to go back.');
-      return;
-    }
-    state.index++;
-    announceQuestion('Answer confirmed.');
-  }
-
-  function changeAnswer() {
-    state.answers[state.index] = null;
-    renderExam();
-    say('Okay. Please say your new answer.');
-  }
-
-  function finishExam() {
-    state.running = false;
-    const total = state.questions.length;
-    const answered = state.answers.filter(Boolean).length;
-    const unconfirmed = state.answers.filter((a) => a && !a.confirmed).length;
-    const missing = total - answered;
-
-    let summary = `You answered ${answered} of ${total} questions.`;
-    if (unconfirmed) {
-      summary += ` ${unconfirmed} ${unconfirmed === 1 ? 'answer was' : 'answers were'} not confirmed.`;
-    }
-    if (missing) {
-      summary += ` ${missing} ${missing === 1 ? 'question has' : 'questions have'} no answer.`;
-    }
-
-    renderResults(summary);
-    showView('results');
-    downloadAnswers();
-    say(`Exam finished. ${summary} Your answers are on screen and in a text file you can download.`, { resume: false });
-  }
-
-  function buildAnswerText() {
-    const total = state.questions.length;
-    const answered = state.answers.filter(Boolean).length;
-    const lines = [
-      'VoiceExam answers',
-      `Exported: ${new Date().toLocaleString()}`,
-      `Answered: ${answered} of ${total}`,
-      ''
-    ];
-    state.questions.forEach((q, i) => {
-      const answer = state.answers[i];
-      lines.push(`Question ${i + 1}: ${q.text}`);
-      for (const choice of q.choices) {
-        lines.push(`  ${choice.label}) ${choice.text}`);
-      }
-      if (!answer) {
-        lines.push('Answer: (no answer)');
-      } else {
-        lines.push(`Answer: ${answer.text}${answer.confirmed ? '' : ' (NOT CONFIRMED)'}`);
-      }
-      lines.push('');
-    });
-    return lines.join('\n');
-  }
-
-  function downloadAnswers() {
-    const url = URL.createObjectURL(new Blob([buildAnswerText()], { type: 'text/plain' }));
-    const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `voiceexam-answers-${stamp}.txt`;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-
-  function renderResults(summary) {
-    el.summary.textContent = summary;
-    el.resultList.replaceChildren(
-      ...state.questions.map((q, i) => {
-        const answer = state.answers[i];
-        const li = document.createElement('li');
-        const heading = document.createElement('p');
-        heading.className = 'result-question';
-        heading.textContent = `Question ${i + 1}: ${q.text}`;
-        const text = document.createElement('p');
-        if (!answer) {
-          text.textContent = 'Answer: (no answer)';
-        } else {
-          text.textContent = `Answer: ${answer.text}${answer.confirmed ? '' : ' (not confirmed)'}`;
-        }
-        li.append(heading, text);
-        return li;
-      })
-    );
-  }
-
-  function showView(name) {
-    el.setup.hidden = name !== 'setup';
-    el.exam.hidden = name !== 'exam';
-    el.results.hidden = name !== 'results';
-  }
-
-  async function startExam() {
-    if (state.running || el.start.disabled) return;
-    const questions = parseExam(el.examInput.value);
-    if (!questions.length) {
-      reportError('No questions found. Paste the exam questions, then press Start exam.');
-      return;
-    }
-
-    clearError();
-    if (SpeechRecognitionCtor) {
-      el.start.disabled = true;
-      const ok = await checkMicrophone();
-      el.start.disabled = false;
-      if (!ok) return;
-      if (!recognition) recognition = createRecognition();
-    }
-
-    Object.assign(state, {
-      questions,
-      answers: questions.map(() => null),
-      index: 0,
-      running: true
-    });
-    el.log.replaceChildren();
-    showView('exam');
-    el.question.focus();
-    const count = questions.length;
-    announceQuestion(`Welcome to your exam. It has ${count} ${count === 1 ? 'question' : 'questions'}.`);
-  }
-
-  function renderPreview() {
-    const questions = parseExam(el.examInput.value);
-    el.preview.replaceChildren(
-      ...questions.map((q) => {
-        const li = document.createElement('li');
-        const options = q.choices.length
-          ? `${q.choices.length} ${q.choices.length === 1 ? 'option' : 'options'}`
-          : 'no options';
-        li.textContent = `Question ${q.number}: ${q.text} (${options})`;
-        return li;
-      })
-    );
-    if (!questions.length) {
-      const li = document.createElement('li');
-      li.textContent = 'No questions yet. Start each question with a number, such as 1.';
-      el.preview.append(li);
-    }
-  }
-
-  function logEntry(who, text) {
-    const li = document.createElement('li');
-    const label = document.createElement('strong');
-    label.textContent = `${who}: `;
-    li.append(label, document.createTextNode(text));
-    el.log.prepend(li);
-    while (el.log.children.length > MAX_LOG_ENTRIES) {
-      el.log.lastElementChild.remove();
-    }
-  }
-
-  function showCompatibility() {
-    const messages = [];
-    if (!ttsSupported) {
-      messages.push('Spoken prompts are not supported in this browser. Use Google Chrome on a laptop.');
-    }
-    if (!SpeechRecognitionCtor) {
-      messages.push('Voice commands are not supported in this browser. Use Google Chrome. During an exam you can still use the buttons or type commands and answers.');
-    }
-    if (messages.length) {
-      el.compat.replaceChildren(...messages.map((m) => {
-        const p = document.createElement('p');
-        p.textContent = m;
-        return p;
-      }));
-      el.compat.hidden = false;
-    }
-  }
-
-  el.examInput.addEventListener('input', renderPreview);
-  el.sample.addEventListener('click', () => {
-    el.examInput.value = SAMPLE_EXAM;
-    renderPreview();
-  });
-  el.start.addEventListener('click', startExam);
-  el.retry.addEventListener('click', () => {
-    const action = retryAction;
-    clearError();
-    if (action) action();
-  });
-  el.repeat.addEventListener('click', () => handleInput('repeat', 'Button'));
-  el.before.addEventListener('click', () => handleInput('before', 'Button'));
-  el.after.addEventListener('click', () => handleInput('after', 'Button'));
-  el.confirm.addEventListener('click', () => handleInput('confirm', 'Button'));
-  el.change.addEventListener('click', () => handleInput('change', 'Button'));
-  el.finish.addEventListener('click', () => {
-    if (state.running && window.confirm('Finish the exam now?')) finishExam();
-  });
-  el.typedForm.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const value = el.typedInput.value.trim();
-    if (!value) return;
-    el.typedInput.value = '';
-    handleInput(value, 'Typed');
-  });
-  el.download.addEventListener('click', downloadAnswers);
-  el.restart.addEventListener('click', () => location.reload());
-  window.addEventListener('beforeunload', (event) => {
-    if (state.running) {
-      event.preventDefault();
-      event.returnValue = '';
-    }
-  });
-
-  showCompatibility();
-  renderPreview();
-})();
-</script>
+<script src="store.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
