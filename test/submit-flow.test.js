@@ -104,28 +104,7 @@ test('submit reads the summary first, and a second submit is needed to finish', 
     assert.match(firstSubmit, /Say submit again/);
     assert.doesNotMatch(firstSubmit, /before you submit/i);
 
-    // Second submit with an unconfirmed answer is blocked and points to that answer.
-    mark = spoken.length;
-    el.submit.handlers.click();
-    await waitForListening();
-    assert.match(spoken.slice(mark).join(' | '), /not submitted yet/);
-    assert.match(spoken.slice(mark).join(' | '), /say change to leave this question empty/);
-    assert.doesNotMatch(spoken.join(' | '), /Exam submitted/);
-
-    await say('confirm');
-
-    // Next on the last question again says so, and does not submit.
-    mark = spoken.length;
-    el.next.handlers.click();
-    await waitForListening();
-    assert.match(spoken.slice(mark).join(' | '), /You are already on the last question/);
-    assert.doesNotMatch(spoken.slice(mark).join(' | '), /Say submit again/);
-
-    mark = spoken.length;
-    el.submit.handlers.click();
-    await waitForListening();
-    assert.match(spoken.slice(mark).join(' | '), /You have confirmed 2 of 2 questions/);
-
+    // The second submit sends the exam even though Berlin is still unconfirmed.
     mark = spoken.length;
     el.submit.handlers.click();
     await settle();

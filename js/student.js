@@ -206,18 +206,6 @@ export function createStudentController({ el, store, reportError, clearError }) 
       });
   }
 
-  function unconfirmedIndex() {
-    return state.answers.findIndex((answer) => answer && !answer.confirmed);
-  }
-
-  function jumpToUnconfirmed(prefix) {
-    const index = unconfirmedIndex();
-    if (index === -1) return true;
-    state.index = index;
-    announceQuestion(prefix);
-    return false;
-  }
-
   function goBefore() {
     if (state.index === 0) {
       speech.say(getLangPack(state.lang).firstQuestionNotice, { lang: state.lang });
@@ -262,7 +250,6 @@ export function createStudentController({ el, store, reportError, clearError }) 
       speech.say(`${summaryText()} Say submit again to send your exam, or say repeat or before to keep going.`, { lang: PROMPT_LANG });
       return;
     }
-    if (!jumpToUnconfirmed(getLangPack(state.lang).submitBlockedUnconfirmed)) return;
     submitExam();
   }
 

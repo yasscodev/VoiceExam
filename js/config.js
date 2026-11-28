@@ -62,7 +62,6 @@ export const LANG_PACKS = {
     changePrompt: 'Okay. Please say your new answer.',
     firstQuestionNotice: 'You are already on the first question. Say next to go to the next question.',
     lastQuestionNotice: 'You are already on the last question. Say submit to review and finish.',
-    submitBlockedUnconfirmed: 'Your exam is not submitted yet. Please say confirm to keep this answer, or say change to leave this question empty.',
     didNotCatch: 'Sorry, I did not catch that. Please try again.'
   },
   'fr-FR': {
@@ -92,7 +91,6 @@ export const LANG_PACKS = {
     changePrompt: 'D’accord. Veuillez dire votre nouvelle réponse.',
     firstQuestionNotice: 'Vous êtes déjà à la première question. Dites suivant pour passer à la question suivante.',
     lastQuestionNotice: 'Vous êtes déjà à la dernière question. Dites soumettre pour terminer.',
-    submitBlockedUnconfirmed: 'Votre examen n\'est pas encore envoyé. Dites confirmer pour garder cette réponse, ou dites changer pour laisser cette question vide.',
     didNotCatch: 'Désolé, je n’ai pas compris. Veuillez réessayer.'
   },
   'ar-SA': {
@@ -122,7 +120,6 @@ export const LANG_PACKS = {
     changePrompt: 'حسناً. يرجى قول إجابتك الجديدة.',
     firstQuestionNotice: 'أنت بالفعل في السؤال الأول. قل التالي للانتقال إلى السؤال التالي.',
     lastQuestionNotice: 'أنت بالفعل في السؤال الأخير. قل إرسال للمراجعة والإنهاء.',
-    submitBlockedUnconfirmed: 'لم يتم إرسال الامتحان بعد. قل تأكيد للاحتفاظ بهذه الإجابة، أو قل تغيير لترك هذا السؤال فارغاً.',
     didNotCatch: 'عذراً، لم أفهم ذلك. يرجى المحاولة مرة أخرى.'
   }
 };
