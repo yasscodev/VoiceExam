@@ -9,10 +9,10 @@ const COMMAND_ALIASES = {
     'precedent', 'précédent', 'question precedente', 'question précédente', 'avant', 'retour',
     'السابق', 'قبل', 'السؤال السابق', 'رجوع'
   ],
-  after: [
-    'after', 'next', 'next question', 'skip', 'forward', 'move on',
-    'suivant', 'question suivante', 'apres', 'après', 'continuer',
-    'التالي', 'بعد', 'السؤال التالي', 'تخطي'
+  next: [
+    'next', 'next question', 'skip', 'forward', 'move on',
+    'suivant', 'question suivante', 'continuer',
+    'التالي', 'السؤال التالي', 'تخطي'
   ],
   confirm: [
     'confirm', 'yes', 'keep', 'keep it', 'ok', 'okay', 'accept', 'save',

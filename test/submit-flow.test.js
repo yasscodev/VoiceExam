@@ -88,6 +88,12 @@ test('submit reads the summary first, and a second submit is needed to finish', 
     await say('confirm');
     await say('Berlin');
 
+    // With every question answered, next says so instead of starting the submit flow.
+    const beforeNext = spoken.length;
+    el.next.handlers.click();
+    await waitForListening();
+    assert.match(spoken.slice(beforeNext).join(' | '), /All questions are answered\./);
+
     // First submit: the summary is spoken, and the student is asked to say submit again.
     let mark = spoken.length;
     el.submit.handlers.click();

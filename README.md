@@ -37,7 +37,7 @@ Once the welcome guide ends (or right away if the microphone is already allowed)
 - `js/exam-parser.js` — Plain-text exam parser supporting blank lines, numbered questions, multi-line text, and `A-H` options (`A)`, `A.`, `A:`).
 - `js/voice-commands.js` — Command normalization, English/French/Arabic command aliases, synonyms (`next`, `previous`, `yes`, `summary`), `"answer ..."` escape prefix, and MCQ choice disambiguation.
 - `js/speech.js` — Chunked `SpeechSynthesis` playback with active stall-checking watchdog and `SpeechRecognition` / microphone diagnostics.
-- `js/student.js` — Student state machine: visual pairing code display, `sessionStorage` reload recovery, two-step submit on both `submit` and last-question `after`, and answer export.
+- `js/student.js` — Student state machine: visual pairing code display, `sessionStorage` reload recovery, two-step submit on `submit`, `next` that skips to the next unanswered question (wrapping to the first unanswered one, and saying all questions are answered when none is left), and answer export.
 - `js/examiner.js` — Examiner workflow: server-authenticated demo sign-in, student pairing and unpairing, force-submit, exam upload/preview, live monitor with server-reset detection, and a single illustrative **Upload all students to Canvas** button.
 
 ## Security & known limits

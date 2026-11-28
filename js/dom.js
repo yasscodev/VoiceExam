@@ -25,7 +25,7 @@ export function getElements() {
     answer: $('answer'),
     status: $('status'),
     before: $('btn-before'),
-    after: $('btn-after'),
+    next: $('btn-next'),
     confirm: $('btn-confirm'),
     change: $('btn-change'),
     summaryBtn: $('btn-summary'),

@@ -149,7 +149,7 @@ test('pairing code inputs advance, navigate, and accept pasted codes', async () 
 test('spoken command help names every supported command in each language', async () => {
   const { LANG_PACKS } = await import('../js/config.js');
   const { matchCommand } = await import('../js/voice-commands.js');
-  const commands = ['repeat', 'before', 'after', 'summary', 'submit', 'confirm', 'change', 'keywords'];
+  const commands = ['repeat', 'before', 'next', 'summary', 'submit', 'confirm', 'change', 'keywords'];
 
   for (const pack of Object.values(LANG_PACKS)) {
     assert.deepEqual(
@@ -335,17 +335,17 @@ test('voice-commands supports multilingual commands, escape prefix, and MCQ disa
   const { commands } = await loadClientModules();
 
   assert.equal(commands.matchCommand('Please, repeat the question!'), 'repeat');
-  assert.equal(commands.matchCommand('Next question'), 'after');
+  assert.equal(commands.matchCommand('Next question'), 'next');
   assert.equal(commands.matchCommand('go back'), 'before');
   assert.equal(commands.matchCommand('yes'), 'confirm');
   assert.equal(commands.matchCommand('summary'), 'summary');
 
   // French & Arabic commands
   assert.equal(commands.matchCommand('confirmer'), 'confirm');
-  assert.equal(commands.matchCommand('suivant'), 'after');
+  assert.equal(commands.matchCommand('suivant'), 'next');
   assert.equal(commands.matchCommand('répéter'), 'repeat');
   assert.equal(commands.matchCommand('تأكيد'), 'confirm');
-  assert.equal(commands.matchCommand('التالي'), 'after');
+  assert.equal(commands.matchCommand('التالي'), 'next');
 
   // Escape prefix lets command words be submitted as literal answers
   assert.deepEqual(commands.stripAnswerEscape('answer submit'), { escaped: true, text: 'submit' });

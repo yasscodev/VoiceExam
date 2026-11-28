@@ -39,14 +39,14 @@ export const LANG_PACKS = {
     questionHeader: (idx, total) => `Question ${idx} of ${total}.`,
     optionLabel: (label) => `Option ${label}.`,
     pendingPrompt: (text) => `Your answer is ${text}. Say the word confirm to keep it, or the word change to answer again.`,
-    confirmedPrompt: (text) => `Your confirmed answer is ${text}. Say a new answer to replace it, or say after to move on.`,
+    confirmedPrompt: (text) => `Your confirmed answer is ${text}. Say a new answer to replace it, or say next to move on.`,
     emptyPrompt: 'Say your answer.',
     audioAdvice: 'How to use this app. I will wait for your answer when I finish reading. While I am reading, press the space bar to stop me and answer right away.',
     commandHelp: [
       'These are the keywords you can say.',
       'Repeat, to hear the question again.',
       'Before, to go to the previous question.',
-      'After, to go to the next question.',
+      'Next, to go to the next question.',
       'Summary, to review your progress.',
       'Submit, to review and submit your exam.',
       'Confirm, to keep your answer.',
@@ -60,7 +60,8 @@ export const LANG_PACKS = {
     confirmedLast: 'Answer confirmed. This is the last question. Say submit to review and finish, or before to go back.',
     noAnswerToConfirm: 'There is no answer to confirm yet. Please say your answer.',
     changePrompt: 'Okay. Please say your new answer.',
-    firstQuestionNotice: 'You are already on the first question. Say after to go to the next question.',
+    firstQuestionNotice: 'You are already on the first question. Say next to go to the next question.',
+    allAnswered: 'All questions are answered.',
     didNotCatch: 'Sorry, I did not catch that. Please try again.'
   },
   'fr-FR': {
@@ -89,6 +90,7 @@ export const LANG_PACKS = {
     noAnswerToConfirm: 'Il n’y a pas encore de réponse à confirmer. Veuillez dire votre réponse.',
     changePrompt: 'D’accord. Veuillez dire votre nouvelle réponse.',
     firstQuestionNotice: 'Vous êtes déjà à la première question. Dites suivant pour passer à la question suivante.',
+    allAnswered: 'Toutes les questions ont une réponse.',
     didNotCatch: 'Désolé, je n’ai pas compris. Veuillez réessayer.'
   },
   'ar-SA': {
@@ -117,6 +119,7 @@ export const LANG_PACKS = {
     noAnswerToConfirm: 'لا توجد إجابة لتأكيدها بعد. يرجى قول إجابتك.',
     changePrompt: 'حسناً. يرجى قول إجابتك الجديدة.',
     firstQuestionNotice: 'أنت بالفعل في السؤال الأول. قل التالي للانتقال إلى السؤال التالي.',
+    allAnswered: 'تمت الإجابة على جميع الأسئلة.',
     didNotCatch: 'عذراً، لم أفهم ذلك. يرجى المحاولة مرة أخرى.'
   }
 };

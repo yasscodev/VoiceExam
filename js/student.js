@@ -126,7 +126,7 @@ export function createStudentController({ el, store, reportError, clearError }) 
     } else {
       el.answer.textContent = `Waiting for confirmation: ${answer.text}. Say confirm or change.`;
     }
-    el.after.textContent = state.index === total - 1 ? 'After (review / submit)' : 'After';
+    el.next.textContent = 'Next';
   }
 
   function announceQuestion(prefix = '') {
@@ -227,13 +227,22 @@ export function createStudentController({ el, store, reportError, clearError }) 
     announceQuestion();
   }
 
-  function goAfter() {
-    if (state.index === state.questions.length - 1) {
-      // Never auto-submit on "after"; follow the same safe two-step submit flow.
-      requestSubmit();
+  function nextUnansweredIndex() {
+    const total = state.answers.length;
+    for (let step = 1; step <= total; step += 1) {
+      const index = (state.index + step) % total;
+      if (!state.answers[index]) return index;
+    }
+    return -1;
+  }
+
+  function goNext() {
+    const index = nextUnansweredIndex();
+    if (index === -1) {
+      speech.say(getLangPack(state.lang).allAnswered, { lang: state.lang });
       return;
     }
-    state.index += 1;
+    state.index = index;
     announceQuestion();
   }
 
@@ -318,7 +327,7 @@ export function createStudentController({ el, store, reportError, clearError }) 
       return;
     }
 
-    if (cmd !== 'submit' && cmd !== 'after') state.submitPending = false;
+    if (cmd !== 'submit' && cmd !== 'next') state.submitPending = false;
 
     switch (cmd) {
       case 'repeat':
@@ -327,8 +336,8 @@ export function createStudentController({ el, store, reportError, clearError }) 
       case 'before':
         goBefore();
         return;
-      case 'after':
-        goAfter();
+      case 'next':
+        goNext();
         return;
       case 'confirm':
         confirmAnswer();
@@ -665,7 +674,7 @@ export function createStudentController({ el, store, reportError, clearError }) 
     document.addEventListener('keydown', unlockOnce, { once: true, passive: true });
     el.newCode.addEventListener('click', reinitializePairing);
     el.before.addEventListener('click', () => handleInput('before', 'Button'));
-    el.after.addEventListener('click', () => handleInput('after', 'Button'));
+    el.next.addEventListener('click', () => handleInput('next', 'Button'));
     el.confirm.addEventListener('click', () => handleInput('confirm', 'Button'));
     el.change.addEventListener('click', () => handleInput('change', 'Button'));
     if (el.summaryBtn) el.summaryBtn.addEventListener('click', () => handleInput('summary', 'Button'));
