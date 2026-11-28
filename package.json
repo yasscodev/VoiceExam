@@ -3,11 +3,12 @@
     "ws": "^8.23.1"
   },
   "name": "voiceexam",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "VoiceExam: voice-driven exams for blind students, with examiner pairing",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test test/voiceexam.test.js"
   },
   "engines": {
     "node": ">=18"

@@ -1,16 +1,6 @@
 /*
- * VoiceExam storage module. The app only talks to window.VoiceExamStore, so the
- * backend can be replaced by rewriting this file. The current backend is the
- * WebSocket server in server.js.
- *
- *   get(code)                        -> session, or null when the code is unknown
- *   set(code, value, { ifAbsent })   -> creates a session (rejects with code "exists")
- *   patch(code, changes, expect)     -> merges changes; `expect` must match the current
- *                                       fields first (rejects with "conflict" or "missing")
- *   watch(code | null, callback)     -> callback(session) on every change; null = all sessions
- *   onConnectionChange(callback)     -> callback(true | false)
- *
- * A request that is in flight when the connection drops rejects with code "offline".
+ * VoiceExam client storage module. The app talks only to window.VoiceExamStore,
+ * so the transport/backend can be swapped by replacing this file.
  */
 (() => {
   'use strict';
@@ -21,9 +11,13 @@
   let connected = false;
   let failures = 0;
   let nextId = 1;
+  let studentToken = null;
+  let examinerToken = null;
+
   const pending = new Map();
   const outbox = [];
   const watchers = new Set();
+  const snapshotListeners = new Set();
   const connectionListeners = new Set();
 
   function offlineError() {
@@ -32,8 +26,16 @@
     return error;
   }
 
+  function withAuth(message) {
+    return {
+      ...message,
+      ...(studentToken ? { studentToken } : {}),
+      ...(examinerToken ? { examinerToken } : {})
+    };
+  }
+
   function transmit(message) {
-    if (connected) socket.send(JSON.stringify(message));
+    if (connected) socket.send(JSON.stringify(withAuth(message)));
     else outbox.push(message);
   }
 
@@ -46,10 +48,14 @@
   }
 
   function handleMessage(message) {
+    if (message.type === 'snapshot') {
+      for (const listener of [...snapshotListeners]) listener(message.sessions || []);
+      return;
+    }
     if (message.type === 'session') {
       for (const watcher of [...watchers]) {
         if (watcher.code === null || watcher.code === message.code) {
-          watcher.callback(message.session);
+          watcher.callback(message.session, message.code);
         }
       }
       return;
@@ -77,10 +83,9 @@
     socket.addEventListener('open', () => {
       connected = true;
       failures = 0;
-      // The server forgets watchers when a socket closes, so subscribe again.
       const codes = new Set([...watchers].map((watcher) => watcher.code));
-      for (const code of codes) socket.send(JSON.stringify({ op: 'watch', code }));
-      for (const message of outbox.splice(0)) socket.send(JSON.stringify(message));
+      for (const code of codes) socket.send(JSON.stringify(withAuth({ op: 'watch', code })));
+      for (const message of outbox.splice(0)) socket.send(JSON.stringify(withAuth(message)));
       setConnected(true);
     });
 
@@ -97,18 +102,46 @@
     });
   }
 
-  function watch(code, callback) {
+  function watch(code, callback, { onSnapshot } = {}) {
     const watcher = { code: code ?? null, callback };
     watchers.add(watcher);
+    if (onSnapshot) snapshotListeners.add(onSnapshot);
     if (connected) transmit({ op: 'watch', code: watcher.code });
-    return () => watchers.delete(watcher);
+    return () => {
+      watchers.delete(watcher);
+      if (onSnapshot) snapshotListeners.delete(onSnapshot);
+      const stillWatching = [...watchers].some((w) => w.code === watcher.code);
+      if (!stillWatching && connected) transmit({ op: 'unwatch', code: watcher.code });
+    };
   }
 
   window.VoiceExamStore = {
+    async create(code) {
+      const result = await request({ op: 'create', code });
+      studentToken = result.studentToken;
+      return result;
+    },
+    setStudentToken(token) {
+      studentToken = token || null;
+    },
+    getStudentToken() {
+      return studentToken;
+    },
+    async loginExaminer(name) {
+      const result = await request({ op: 'loginExaminer', name });
+      examinerToken = result.token;
+      return result;
+    },
+    async logoutExaminer() {
+      try {
+        if (examinerToken && connected) await request({ op: 'logoutExaminer' });
+      } finally {
+        examinerToken = null;
+      }
+    },
     get: (code) => request({ op: 'get', code }),
-    set: (code, value, { ifAbsent = false } = {}) =>
-      request({ op: 'set', code, value, ifAbsent }).then(() => undefined),
     patch: (code, changes, expect) => request({ op: 'patch', code, patch: changes, expect }),
+    unpair: (code) => request({ op: 'unpair', code }),
     watch,
     onConnectionChange(callback) {
       connectionListeners.add(callback);

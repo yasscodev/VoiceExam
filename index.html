@@ -7,51 +7,76 @@
   <link rel="icon" href="data:,">
   <style>
     :root {
-      --bg: #000;
-      --fg: #fff;
-      --accent: #ffd400;
-      --focus: #00e5ff;
-      --error: #ff7b7b;
-      --panel: #141414;
+      --bg: #f4f7fc;
+      --fg: #172a48;
+      --accent: #104a9e;
+      --focus: #0067d8;
+      --error: #a51d35;
+      --panel: #fff;
+      --border: #cbd6e5;
+      --muted: #435773;
+      --navy: #082653;
     }
 
     *, *::before, *::after { box-sizing: border-box; }
     [hidden] { display: none !important; }
 
+    .demo-badge {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 400;
+      padding: 6px 12px;
+      color: #fff;
+      background: #203d72;
+      border: 1px solid #fff;
+      border-radius: 6px;
+      box-shadow: 0 2px 8px rgba(8, 38, 83, 0.2);
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      pointer-events: none;
+    }
+
     body {
       margin: 0;
-      background: var(--bg);
+      min-height: 100vh;
+      background: radial-gradient(ellipse at 10% 5%, #e6f4ff 0, transparent 40%),
+                  radial-gradient(ellipse at 95% 35%, #e4ebf6 0, transparent 38%),
+                  var(--bg);
       color: var(--fg);
-      font-family: Arial, Helvetica, sans-serif;
+      font-family: "Segoe UI", Arial, Helvetica, sans-serif;
       font-size: 1.25rem;
       line-height: 1.5;
     }
 
-    main { max-width: 960px; margin: 0 auto; padding: 24px; }
-    h1 { margin: 0 0 4px; font-size: 2.6rem; color: var(--accent); }
-    h2 { font-size: 2rem; margin: 24px 0 12px; }
-    h3 { font-size: 1.5rem; margin: 24px 0 8px; }
+    main { max-width: 1280px; margin: 0 auto; padding: 24px 40px 64px; }
+    h1 { margin: 0; font-size: 2rem; letter-spacing: -0.05em; color: var(--accent); }
+    h2 { font-size: 2rem; line-height: 1.2; margin: 0 0 16px; color: var(--navy); }
+    h3 { font-size: 1.5rem; margin: 24px 0 8px; color: var(--navy); }
     p { margin: 8px 0; }
     .subtitle { margin: 0 0 24px; }
-    .hint { color: #ddd; font-size: 1.1rem; }
+    .hint { color: var(--muted); font-size: 1.1rem; }
 
     .banner {
-      border: 3px solid var(--accent);
-      border-radius: 8px;
+      position: relative;
+      z-index: 350;
+      border: 2px solid #8aadd9;
+      border-radius: 12px;
       padding: 16px;
       margin: 16px 0;
-      background: #2a2300;
+      background: #eaf3ff;
     }
-    .banner.error { border-color: var(--error); background: #2a0000; }
+    .banner.error { border-color: var(--error); color: #761129; background: #fff1f3; }
 
     label, .label { display: block; font-weight: bold; margin: 16px 0 8px; }
 
-    textarea, input[type="text"] {
+    textarea, input[type="text"], input[type="number"] {
       width: 100%;
-      background: #000;
+      background: #fff;
       color: var(--fg);
-      border: 3px solid var(--fg);
-      border-radius: 8px;
+      border: 2px solid #8499b4;
+      border-radius: 10px;
       padding: 12px;
       font: inherit;
     }
@@ -63,17 +88,25 @@
       padding: 12px 22px;
       font: inherit;
       font-weight: bold;
-      color: #000;
+      color: #fff;
       background: var(--accent);
-      border: 3px solid #fff;
-      border-radius: 8px;
+      border: 2px solid var(--accent);
+      border-radius: 10px;
       cursor: pointer;
+      transition: background-color 150ms ease, border-color 150ms ease;
     }
-    button.secondary { background: #fff; }
-    button.danger { background: var(--error); }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    button:focus-visible, textarea:focus-visible, input:focus-visible {
-      outline: 5px solid var(--focus);
+    button:hover:not(:disabled) { background: var(--navy); border-color: var(--navy); }
+    button.secondary { color: var(--navy); background: #fff; border-color: #9fb1c9; }
+    button.secondary:hover:not(:disabled) { background: #eaf2fc; border-color: var(--accent); }
+    button.danger { color: #fff; background: var(--error); border-color: var(--error); }
+    button.danger:hover:not(:disabled) { background: #761129; border-color: #761129; }
+    button:disabled { color: #4b5c72; background: #e6ebf2; border-color: #bcc7d6; cursor: not-allowed; }
+    button:focus-visible,
+    textarea:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    [tabindex="-1"]:focus-visible {
+      outline: 4px solid var(--focus);
       outline-offset: 3px;
     }
 
@@ -82,36 +115,39 @@
     .question { font-size: 1.9rem; font-weight: bold; margin: 8px 0 16px; }
     .choices { list-style: none; padding: 0; margin: 0 0 16px; }
     .choices li {
-      border: 2px solid var(--fg);
-      border-radius: 8px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
       padding: 12px 16px;
       margin-bottom: 10px;
       font-size: 1.5rem;
+      background: #f8faff;
     }
 
     .answer {
-      border: 3px solid var(--fg);
-      border-radius: 8px;
+      border: 2px solid #aebfd6;
+      border-radius: 12px;
       padding: 14px;
       font-size: 1.4rem;
+      background: #f8faff;
     }
 
     .status {
       font-size: 1.5rem;
       font-weight: bold;
-      color: #000;
-      background: var(--accent);
+      color: var(--navy);
+      background: #e6effc;
       padding: 12px 16px;
-      border-radius: 8px;
+      border-radius: 12px;
       margin: 16px 0;
       min-height: 3em;
     }
 
-    .interim { font-style: italic; min-height: 1.5em; color: #ddd; }
+    .interim { font-style: italic; min-height: 1.5em; color: var(--muted); }
 
     .log {
-      background: var(--panel);
-      border-radius: 8px;
+      background: #f5f8fd;
+      border: 1px solid var(--border);
+      border-radius: 12px;
       padding: 12px 12px 12px 32px;
       max-height: 280px;
       overflow-y: auto;
@@ -134,57 +170,161 @@
       justify-content: space-between;
       align-items: center;
       gap: 16px;
+      padding: 0 0 20px;
+      margin-bottom: 48px;
+      border-bottom: 1px solid #dfe7f1;
     }
     .topbar h1 { margin: 0; }
+    #btn-examiner {
+      min-height: 48px;
+      padding: 10px 24px;
+      color: #fff;
+      background: #203d72;
+      border-color: #203d72;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+    #btn-examiner:hover:not(:disabled) {
+      background: #082653;
+      border-color: #082653;
+    }
 
-    .gate {
-      position: fixed;
-      inset: 0;
-      z-index: 200;
-      background: var(--bg);
+    #exam-view, #results-view, #examiner-login {
+      padding: clamp(24px, 4vw, 40px);
+      border: 1px solid #dce5f1;
+      border-radius: 16px;
+      background: var(--panel);
+      box-shadow: 0 14px 40px rgba(8, 38, 83, 0.06);
+    }
+
+    #pair-view {
       display: flex;
       flex-direction: column;
-      align-items: center;
       justify-content: center;
+      align-items: center;
       gap: 24px;
-      padding: 120px 24px 24px;
-      text-align: center;
+      min-height: 70vh;
     }
-    .gate-button { width: 100%; max-width: 760px; min-height: 220px; font-size: 2.2rem; }
+    .pair-intro { text-align: center; }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--accent);
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .eyebrow::before {
+      content: '';
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    #pair-title {
+      margin: 12px 0;
+      color: #101a2b;
+      font-size: clamp(2rem, 4vw, 3rem);
+      letter-spacing: -0.05em;
+    }
+    .pair-intro .hint { font-size: 1.25rem; line-height: 1.7; }
+    .pair-panel {
+      width: 100%;
+      padding: clamp(24px, 4vw, 40px);
+      text-align: center;
+      background: #fff;
+      border: 1px solid #dce5f1;
+      border-radius: 18px;
+      box-shadow: 0 20px 60px rgba(8, 38, 83, 0.09);
+    }
+    .pair-panel-label {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    #pair-view .controls { justify-content: center; }
+    #pair-status { margin: 24px 0 0; font-size: 1.1rem; }
 
     .pair-code {
       font-family: "Courier New", Courier, monospace;
-      font-size: clamp(3rem, 14vw, 7rem);
+      font-size: clamp(2.4rem, 12vw, 10rem);
       font-weight: bold;
-      color: var(--accent);
-      letter-spacing: 0.2em;
+      color: var(--navy);
+      letter-spacing: 0.12em;
       text-align: center;
-      margin: 24px 0;
+      margin: 12px 0 24px;
+      overflow-wrap: anywhere;
     }
 
-    input[type="number"], input[type="file"], select {
+    input[type="file"], select {
       font: inherit;
       color: var(--fg);
-      background: #000;
-      border: 3px solid var(--fg);
-      border-radius: 8px;
+      background: #fff;
+      border: 2px solid #8499b4;
+      border-radius: 10px;
       padding: 10px;
       min-height: 56px;
     }
     input[type="file"] { display: block; width: 100%; }
     select { min-width: 220px; }
-    .grade-form label input[type="number"] { width: 10rem; display: block; }
-    .grade-form label { margin-top: 12px; }
-    .grade-form textarea { min-height: 96px; }
 
-    .choice-list { display: flex; flex-direction: column; gap: 12px; }
+    .choice-list { display: flex; flex-direction: column; gap: 16px; }
     .choice-list button { width: 100%; text-align: left; font-size: 1.4rem; }
+    .choice-list button:not(.secondary) {
+      color: var(--navy);
+      background: #fff;
+      border: 1px solid #d5deea;
+      border-radius: 10px;
+      padding: 24px;
+    }
+    .choice-list button:not(.secondary):hover:not(:disabled) {
+      background: #e6effc;
+      border-color: var(--accent);
+    }
+    .code-field {
+      --cell: clamp(30px, 8vw, 58px);
+      --gap: 8px;
+      display: grid;
+      grid-template-columns: repeat(6, var(--cell));
+      gap: var(--gap);
+      width: max-content;
+      max-width: 100%;
+      margin: 12px 0;
+    }
+    .code-field input[type="text"] {
+      width: 100%;
+      min-width: 0;
+      height: 64px;
+      padding: 0;
+      border: 2px solid #8499b4;
+      border-radius: 10px;
+      background: #fff;
+      color: var(--navy);
+      font: 700 1.7rem/1 "Courier New", Courier, monospace;
+      text-align: center;
+      text-transform: uppercase;
+      caret-color: var(--accent);
+    }
+    .code-field input[type="text"]:focus {
+      border-color: var(--accent);
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+    .student-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; }
+    .student-row > button:first-child { flex: 1 1 320px; }
+    .student-row > button:nth-child(2) { width: auto; flex: 0 0 auto; }
 
     .cards { display: grid; gap: 20px; }
     .card {
-      border: 3px solid var(--fg);
-      border-radius: 8px;
-      padding: 16px;
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--accent);
+      border-radius: 14px;
+      padding: 24px;
       background: var(--panel);
     }
     .card h3 { margin-top: 0; }
@@ -200,19 +340,223 @@
       padding: 8px 0;
       cursor: pointer;
     }
-    details summary:focus-visible { outline: 5px solid var(--focus); outline-offset: 3px; }
+    details summary:focus-visible { outline: 4px solid var(--focus); outline-offset: 3px; }
 
-    .grade { font-size: 2rem; font-weight: bold; color: var(--accent); min-height: 1.5em; }
+    body:has(#examiner-app:not([hidden])) { background: #f6f7f9; }
+    body:has(#examiner-app:not([hidden])) main {
+      max-width: none;
+      padding: 0;
+    }
+    body:has(#examiner-app:not([hidden])) .topbar { display: none; }
+    body:has(#examiner-app:not([hidden])) main > .banner { margin: 16px 24px; }
+    #examiner-app {
+      display: grid;
+      grid-template-columns: 248px minmax(0, 1fr);
+      grid-template-rows: auto auto 1fr;
+      min-height: 100vh;
+    }
+    #examiner-app > nav {
+      grid-column: 1;
+      grid-row: 1 / 4;
+      display: flex;
+      flex-direction: column;
+      flex-wrap: nowrap;
+      align-items: stretch;
+      gap: 8px;
+      margin: 0;
+      padding: 32px 16px;
+      background: #082653;
+    }
+    .nav-brand {
+      display: block;
+      padding: 0 12px 30px;
+      color: #fff;
+      font-size: 1.8rem;
+      font-weight: 750;
+      letter-spacing: -0.05em;
+    }
+    .nav-caption {
+      display: block;
+      padding: 0 12px 12px;
+      color: #c3d6f1;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    #examiner-app > nav button,
+    #examiner-app > nav button.secondary {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      min-height: 56px;
+      padding: 12px 14px;
+      color: #fff;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      font-size: 1rem;
+      text-align: left;
+    }
+    #examiner-app > nav button:not(.secondary),
+    #examiner-app > nav button:hover:not(:disabled) {
+      background: #294a79;
+      border-color: #58759e;
+    }
+    #examiner-app > nav svg { flex: 0 0 22px; width: 22px; height: 22px; }
+    #examiner-app > nav button:focus-visible { outline-color: #fff; outline-offset: -4px; }
+    #btn-signout { margin-top: 24px; }
+    #prof-name {
+      grid-column: 2;
+      grid-row: 1;
+      margin: 0;
+      padding: 28px clamp(24px, 4vw, 52px);
+      color: var(--muted);
+      font-size: 1rem;
+      text-align: right;
+    }
+    #ex-message {
+      grid-column: 2;
+      grid-row: 2;
+      margin: 0 clamp(24px, 4vw, 52px) 20px;
+    }
+    #examiner-app > section {
+      grid-column: 2;
+      grid-row: 3;
+      align-self: start;
+      min-width: 0;
+      margin: 0 clamp(24px, 4vw, 52px) 48px;
+      padding: clamp(24px, 3vw, 36px);
+      background: #fff;
+      border: 1px solid #e0e5ed;
+      border-radius: 14px;
+    }
+    #examiner-app > section > h2 {
+      padding-bottom: 22px;
+      border-bottom: 1px solid #e0e5ed;
+      margin-bottom: 24px;
+    }
+    #class-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    }
+    #class-list button { min-height: 130px; }
+    #ex-monitor .cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); }
+    #ex-monitor .card { border-left: 4px solid var(--accent); }
+    body:has(#examiner-login:not([hidden])) { background: #fff; }
+    body:has(#examiner-login:not([hidden])) main { max-width: none; padding: 0; }
+    body:has(#examiner-login:not([hidden])) .topbar { display: none; }
+    body:has(#examiner-login:not([hidden])) main > .banner { margin: 16px 24px; }
+    #examiner-login {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      min-height: 100vh;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: #fff;
+      box-shadow: none;
+    }
+    .login-art {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+    .login-art .login-wave {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .login-art .login-illustration {
+      position: relative;
+      width: min(60%, 380px);
+      height: auto;
+    }
+    .login-content {
+      width: min(100% - 48px, 480px);
+      margin: 0 auto;
+      text-align: center;
+    }
+    .login-icon {
+      display: inline-grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      margin-bottom: 16px;
+      border-radius: 50%;
+      color: #fff;
+      background: var(--accent);
+    }
+    .login-icon svg { width: 22px; height: 22px; }
+    #login-title { color: var(--accent); }
+    #examiner-login .controls {
+      display: flex;
+      flex-direction: column;
+      margin-top: 28px;
+    }
+    #examiner-login .controls button {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      min-height: 56px;
+      color: #172a48;
+      background: #fff;
+      border: 1px solid #9faab8;
+      border-radius: 10px;
+      font-size: 1.05rem;
+    }
+    #examiner-login .controls button:hover { background: #f0f5fd; border-color: var(--accent); }
+    .microsoft-logo { flex: 0 0 20px; width: 20px; height: 20px; }
+
+    @media (max-width: 800px) {
+      #pair-view { min-height: 0; }
+      #examiner-login { grid-template-columns: 1fr; min-height: 100vh; align-content: center; }
+      .login-art { min-height: 210px; }
+      .login-art .login-illustration { width: 180px; }
+      .login-content { padding: 24px 0 48px; }
+      #examiner-app { display: block; }
+      #examiner-app > nav { padding: 18px 16px; }
+      .nav-brand { padding: 0 8px 8px; }
+      .nav-caption { padding: 0 8px 4px; }
+      #examiner-app > nav button { min-height: 48px; }
+      #btn-signout { margin-top: 0; }
+      #prof-name { padding: 20px 24px; text-align: left; }
+      #examiner-app > section { margin: 0 16px 32px; }
+      #ex-message { margin: 0 16px 20px; }
+    }
+
+    @media (max-width: 600px) {
+      main { padding: 18px 16px 40px; }
+      h1 { font-size: 2rem; }
+      h2 { font-size: 1.7rem; }
+      .topbar { gap: 12px; }
+      .topbar button { padding: 10px 14px; }
+      .pair-code { letter-spacing: 0.08em; }
+      .controls > button { flex: 1 1 auto; }
+      .card { padding: 18px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      button { transition: none; }
+    }
   </style>
 </head>
 <body>
+<div class="demo-badge" aria-label="Demo application">DEMO</div>
 <main>
   <header class="topbar">
     <h1>VoiceExam</h1>
     <button id="btn-examiner" class="secondary" type="button">Examiner login</button>
   </header>
 
-  <div id="compat" class="banner" role="status" hidden></div>
+  <div id="compat" class="banner" role="alert" hidden></div>
   <div id="connection" class="banner error" role="status" hidden>
     <p>Lost the connection to the VoiceExam server. Trying to reconnect. If this continues, make sure the server is running.</p>
   </div>
@@ -223,73 +567,99 @@
   </div>
 
   <div id="student-root">
-    <section id="gate" class="gate" aria-labelledby="gate-title">
-      <h2 id="gate-title">VoiceExam</h2>
-      <button id="gate-start" class="gate-button" type="button">Tap or press any key to start</button>
-    </section>
-
     <section id="pair-view" aria-labelledby="pair-title">
-      <h2 id="pair-title" tabindex="-1">Your pairing code</h2>
-      <p class="hint">Your examiner enters this code on their device to pair with you.</p>
-      <p id="pair-code" class="pair-code">Starting...</p>
-      <p id="pair-status" class="status"></p>
+      <div class="pair-intro">
+        <p class="eyebrow">Voice-first exams</p>
+        <h2 id="pair-title" tabindex="-1">Your pairing code</h2>
+        <p class="hint">Your examiner enters this code on their device to pair with you.</p>
+      </div>
+      <div class="pair-panel">
+        <p class="pair-panel-label" aria-hidden="true">Your device code</p>
+        <p id="pair-code" class="pair-code">Starting...</p>
+        <div class="controls">
+          <button id="btn-new-code" class="secondary" type="button">Generate new code</button>
+        </div>
+        <p id="pair-status" class="status" aria-live="polite"></p>
+      </div>
     </section>
 
-  <section id="exam-view" aria-label="Exam" hidden>
-    <p id="progress" class="label"></p>
-    <h2 id="question" class="question" tabindex="-1"></h2>
-    <ul id="choices" class="choices"></ul>
-    <p class="label">Your answer</p>
-    <div id="answer" class="answer"></div>
-    <p id="status" class="status"></p>
-    <div class="controls">
-      <button id="btn-repeat" type="button">Repeat question</button>
-      <button id="btn-before" type="button">Before</button>
-      <button id="btn-after" type="button">After</button>
-    </div>
-    <div class="controls">
-      <button id="btn-confirm" type="button">Confirm</button>
-      <button id="btn-change" class="secondary" type="button">Change</button>
-      <button id="btn-submit" class="danger" type="button">Submit exam</button>
-    </div>
-    <form id="typed-form" class="typed">
-      <label for="typed-input">Type a command or answer (keyboard backup)</label>
-      <input id="typed-input" type="text" autocomplete="off">
-      <button class="secondary" type="submit">Send</button>
-    </form>
-    <h3>What the app heard</h3>
-    <p id="interim" class="interim"></p>
-    <ol id="log" class="log"></ol>
-  </section>
+    <section id="exam-view" aria-label="Exam" hidden>
+      <p id="progress" class="label"></p>
+      <h2 id="question" class="question" tabindex="-1"></h2>
+      <ul id="choices" class="choices"></ul>
+      <p class="label">Your answer</p>
+      <div id="answer" class="answer" aria-live="polite"></div>
+      <p id="status" class="status" aria-live="polite"></p>
+      <p class="hint">Use headphones to prevent the app from hearing its own voice. Say "answer &lt;text&gt;" if your answer is a command word. Press Escape to skip audio.</p>
+      <div class="controls">
+        <button id="btn-repeat" type="button">Repeat question</button>
+        <button id="btn-before" type="button">Before</button>
+        <button id="btn-after" type="button">After</button>
+        <button id="btn-summary" class="secondary" type="button">Summary</button>
+      </div>
+      <div class="controls">
+        <button id="btn-confirm" type="button">Confirm</button>
+        <button id="btn-change" class="secondary" type="button">Change</button>
+        <button id="btn-submit" class="danger" type="button">Submit exam</button>
+      </div>
+      <form id="typed-form" class="typed">
+        <label for="typed-input">Type a command or answer (keyboard backup)</label>
+        <input id="typed-input" type="text" autocomplete="off">
+        <button class="secondary" type="submit">Send</button>
+      </form>
+      <h3>What the app heard</h3>
+      <p id="interim" class="interim"></p>
+      <ol id="log" class="log"></ol>
+    </section>
 
-  <section id="results-view" aria-label="Results" hidden>
-    <h2 id="results-title" tabindex="-1">Exam submitted</h2>
-    <p id="summary"></p>
-    <p id="grade" class="grade" role="status"></p>
-    <div class="controls">
-      <button id="btn-download" type="button">Download answers (.txt)</button>
-      <button id="btn-restart" class="secondary" type="button">Start over with a new code</button>
-    </div>
-    <ol id="results" class="results"></ol>
-  </section>
+    <section id="results-view" aria-label="Results" hidden>
+      <h2 id="results-title" tabindex="-1">Exam submitted</h2>
+      <p id="summary"></p>
+      <div class="controls">
+        <button id="btn-download" type="button">Download answers (.txt)</button>
+        <button id="btn-restart" class="secondary" type="button">Start over with a new code</button>
+      </div>
+      <ol id="results" class="results"></ol>
+    </section>
   </div>
 
   <section id="examiner-login" aria-labelledby="login-title" hidden>
-    <h2 id="login-title" tabindex="-1">Examiner sign-in</h2>
-    <p class="hint">This is a demo. Signing in does not check any account. It opens a demo professor account.</p>
-    <div class="controls">
-      <button id="btn-microsoft" type="button">Sign in with Microsoft</button>
-      <button id="btn-back-student" class="secondary" type="button">Back to student page</button>
+    <div class="login-art" aria-hidden="true">
+      <svg class="login-wave" viewBox="0 0 700 800" preserveAspectRatio="none"><path d="M0 0C55 90 55 520 260 650C390 740 530 780 700 800H0Z" fill="#304b9a"></path></svg>
+      <svg class="login-illustration" viewBox="0 0 360 260" fill="none">
+        <ellipse cx="180" cy="236" rx="157" ry="12" fill="#dce4f4"></ellipse>
+        <rect x="68" y="71" width="224" height="160" rx="12" fill="#182f61"></rect>
+        <rect x="82" y="85" width="196" height="132" rx="6" fill="#e7eefb"></rect>
+        <rect x="101" y="106" width="82" height="10" rx="5" fill="#9db6df"></rect>
+        <rect x="101" y="128" width="145" height="10" rx="5" fill="#c1d0e9"></rect>
+        <rect x="101" y="150" width="110" height="10" rx="5" fill="#c1d0e9"></rect>
+        <circle cx="244" cy="176" r="44" fill="#104a9e"></circle>
+        <rect x="226" y="170" width="36" height="29" rx="4" fill="#fff"></rect>
+        <path d="M233 170v-9a11 11 0 0 1 22 0v9" stroke="#fff" stroke-width="5" stroke-linecap="round"></path>
+        <circle cx="244" cy="183" r="3" fill="#104a9e"></circle>
+        <path d="M36 231c4-29 17-44 27-54M48 205l-13-8M48 205l11-12M321 231c-3-24-11-36-20-45M314 211l11-8M314 211l-10-10" stroke="#a9bbdd" stroke-width="3" stroke-linecap="round"></path>
+      </svg>
+    </div>
+    <div class="login-content">
+      <span class="login-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"></path></svg></span>
+      <h2 id="login-title" tabindex="-1">Examiner sign-in</h2>
+      <p class="hint">This is a demo. Signing in opens a demo professor session authenticated with the server.</p>
+      <div class="controls">
+        <button id="btn-microsoft" type="button"><svg class="microsoft-logo" aria-hidden="true" viewBox="0 0 21 21"><path fill="#f25022" d="M0 0h10v10H0z"></path><path fill="#7fba00" d="M11 0h10v10H11z"></path><path fill="#00a4ef" d="M0 11h10v10H0z"></path><path fill="#ffb900" d="M11 11h10v10H11z"></path></svg>Sign in with Microsoft</button>
+        <button id="btn-back-student" class="secondary" type="button">Back to student page</button>
+      </div>
     </div>
   </section>
 
   <section id="examiner-app" aria-label="Examiner" hidden>
     <p id="prof-name" class="label"></p>
     <nav class="controls" aria-label="Examiner sections">
-      <button id="nav-classes" type="button">Pair students</button>
-      <button id="nav-upload" class="secondary" type="button">Upload exam</button>
-      <button id="nav-monitor" class="secondary" type="button">Live monitor</button>
-      <button id="btn-signout" class="secondary" type="button">Sign out</button>
+      <span class="nav-brand" aria-hidden="true">VoiceExam</span>
+      <span class="nav-caption" aria-hidden="true">Examiner workspace</span>
+      <button id="nav-classes" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"></circle><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 8a3 3 0 0 1 0 6M18 16a5 5 0 0 1 3 4"></path></svg>Pair students</button>
+      <button id="nav-upload" class="secondary" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4"></path></svg>Upload exam</button>
+      <button id="nav-monitor" class="secondary" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"></rect><path d="M8 21h8M12 18v3M6 12h3l2-4 2 6 2-2h3"></path></svg>Live monitor</button>
+      <button id="btn-signout" class="secondary" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H5v16h5M14 8l4 4-4 4M8 12h10"></path></svg>Sign out</button>
     </nav>
     <div id="ex-message" class="banner" role="status" hidden></div>
 
@@ -309,8 +679,16 @@
     <section id="ex-pair" aria-labelledby="link-title" hidden>
       <h2 id="link-title" tabindex="-1">Link a device</h2>
       <form id="pair-form">
-        <label for="pair-input">Pairing code shown on the student's device</label>
-        <input id="pair-input" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <p id="pair-label" class="label">Pairing code shown on the student's device</p>
+        <p id="pair-hint" class="hint">Enter the 6 letters and numbers shown on the student's device.</p>
+        <div class="code-field" role="group" aria-labelledby="pair-label" aria-describedby="pair-hint">
+          <input type="text" data-pair-digit maxlength="1" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Character 1 of 6">
+          <input type="text" data-pair-digit maxlength="1" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Character 2 of 6">
+          <input type="text" data-pair-digit maxlength="1" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Character 3 of 6">
+          <input type="text" data-pair-digit maxlength="1" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Character 4 of 6">
+          <input type="text" data-pair-digit maxlength="1" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Character 5 of 6">
+          <input type="text" data-pair-digit maxlength="1" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Character 6 of 6">
+        </div>
         <p id="pair-error" class="banner error" role="alert" hidden></p>
         <div class="controls">
           <button id="btn-link" type="submit">Link device</button>
@@ -344,6 +722,10 @@
 
     <section id="ex-monitor" aria-labelledby="monitor-title" hidden>
       <h2 id="monitor-title" tabindex="-1">Live monitor</h2>
+      <div class="controls">
+        <button id="btn-canvas-all" type="button">Upload all students to Canvas (demo)</button>
+      </div>
+      <p class="hint">Illustration only; Canvas is not connected.</p>
       <p id="monitor-empty" class="hint"></p>
       <div id="cards" class="cards"></div>
     </section>
@@ -351,6 +733,6 @@
 </main>
 
 <script src="store.js"></script>
-<script src="app.js"></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>
