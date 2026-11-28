@@ -62,23 +62,36 @@ export function createStudentController({ el, store, reportError, clearError }) 
     retryTimer: null,
     unwatch: null
   };
+  let listeningPending = false;
+  let listeningRequest = 0;
+  let microphoneReady = false;
+  let speechStatus = { speaking: false, wantListening: false, listeningEnabled: false };
 
   const speech = createSpeechController({
     interimEl: el.interim,
     onInput: (raw, source) => handleInput(raw, source),
-    onError: (msg, retry) => reportError(msg, retry, { speakFn: (m) => speech.say(m, { resume: false }) }),
+    onError: (msg, retry, { speak = true, recognitionError = false } = {}) => {
+      if (recognitionError) microphoneReady = false;
+      reportError(msg, recognitionError ? toggleListening : retry, {
+        speakFn: speak ? (m) => speech.say(m, { resume: false }) : null
+      });
+    },
     onLog: (who, text) => logEntry(el.log, who, text),
-    onStatusChange: ({ speaking, wantListening }) => updateStatus(speaking, wantListening)
+    onStatusChange: (status) => {
+      speechStatus = status;
+      updateStatus();
+    }
   });
   speech.setRunningCheck(() => state.running);
 
-  function updateStatus(speaking, wantListening) {
+  function updateStatus() {
+    const { speaking, listeningEnabled } = speechStatus;
     let text = '';
     if (state.running) {
-      if (speaking && wantListening) text = 'Speaking and listening. You can answer or say a command now.';
-      else if (speaking) text = 'Speaking. Press Escape to skip audio, or wait.';
-      else if (wantListening) text = 'Listening. Say your answer or a voice command.';
-      else text = 'Voice input is off. Use the buttons or type below.';
+      if (listeningPending) text = 'Waiting for microphone permission.';
+      else if (speaking) text = 'Listening. The app is reading. Press Space to stop it and answer.';
+      else if (listeningEnabled) text = 'Waiting for an answer or a command.';
+      else text = 'Microphone is off. Press Retry.';
     }
     el.status.textContent = text;
   }
@@ -184,7 +197,7 @@ export function createStudentController({ el, store, reportError, clearError }) 
           reportError(
             'Your session is no longer active on the server. Finish locally and download your answers.',
             null,
-            { speakFn: (m) => speech.say(m, { resume: false }) }
+            { speakFn: (m) => speech.say(m) }
           );
           return;
         }
@@ -224,7 +237,7 @@ export function createStudentController({ el, store, reportError, clearError }) 
     announceQuestion();
   }
 
-  function announceSummary() {
+  function summaryText() {
     const total = state.questions.length;
     const missing = [];
     const unconfirmed = [];
@@ -237,20 +250,20 @@ export function createStudentController({ el, store, reportError, clearError }) 
     if (unconfirmed.length) parts.push(`Waiting confirmation on: ${unconfirmed.join(', ')}.`);
     if (missing.length) parts.push(`Unanswered questions: ${missing.join(', ')}.`);
     else if (!unconfirmed.length) parts.push('All questions are answered and confirmed.');
-    speech.say(parts.join(' '), { lang: PROMPT_LANG });
+    return parts.join(' ');
+  }
+
+  function announceSummary() {
+    speech.say(summaryText(), { lang: PROMPT_LANG });
   }
 
   function requestSubmit() {
-    if (!jumpToUnconfirmed('Before you submit,')) return;
     if (!state.submitPending) {
       state.submitPending = true;
-      const missing = state.answers.filter((answer) => !answer).length;
-      const warning = missing
-        ? `${missing} ${missing === 1 ? 'question has' : 'questions have'} no answer. `
-        : '';
-      speech.say(`${warning}Say submit again to send your exam, or say repeat or before to keep going.`, { lang: PROMPT_LANG });
+      speech.say(`${summaryText()} Say submit again to send your exam, or say repeat or before to keep going.`, { lang: PROMPT_LANG });
       return;
     }
+    if (!jumpToUnconfirmed('Your exam is not submitted yet, because this answer is not confirmed.')) return;
     submitExam();
   }
 
@@ -285,6 +298,11 @@ export function createStudentController({ el, store, reportError, clearError }) 
     syncProgress();
     renderExam();
     speech.say(getLangPack(state.lang).changePrompt, { lang: state.lang });
+  }
+
+  function speakKeywords() {
+    const lang = state.lang;
+    speech.say(getLangPack(lang).commandHelp.map((text) => ({ text, lang })), { lang });
   }
 
   function handleInput(raw, source) {
@@ -324,13 +342,16 @@ export function createStudentController({ el, store, reportError, clearError }) 
       case 'submit':
         requestSubmit();
         return;
+      case 'keywords':
+        speakKeywords();
+        return;
       default:
         break;
     }
 
     const answer = state.answers[state.index];
     if (answer && !answer.confirmed) {
-      speech.say(getLangPack(state.lang).confirmReminder, { lang: state.lang });
+      speech.say(getLangPack(state.lang).confirmReminder(answer.text), { lang: state.lang });
       return;
     }
     saveAnswer(escaped.text);
@@ -400,6 +421,8 @@ export function createStudentController({ el, store, reportError, clearError }) 
 
   function submitExam() {
     state.running = false;
+    listeningRequest += 1;
+    listeningPending = false;
     speech.stopListening();
     const total = state.questions.length;
     const answered = state.answers.filter(Boolean).length;
@@ -421,23 +444,52 @@ export function createStudentController({ el, store, reportError, clearError }) 
     );
   }
 
-  async function retryMicrophone() {
-    const ok = await speech.checkMicrophone(retryMicrophone);
-    if (ok) {
-      speech.setupRecognition(state.lang);
-      speech.startListening();
-    }
+  function turnListeningOff() {
+    listeningRequest += 1;
+    listeningPending = false;
+    speech.stopListening();
   }
 
-  async function beginExam(session) {
+  function toggleListening() {
+    if (!state.running) return Promise.resolve();
+    if (listeningPending || speech.isListeningEnabled()) {
+      turnListeningOff();
+      return Promise.resolve();
+    }
+    return turnListeningOn();
+  }
+
+  async function turnListeningOn({ interrupt = true } = {}) {
+    if (!SpeechRecognitionCtor) {
+      reportError('Speech recognition is unavailable. Use Google Chrome on a laptop; buttons and typing still work.', null, {
+        speakFn: (m) => speech.say(m, { resume: false })
+      });
+      return;
+    }
+    const request = ++listeningRequest;
+    if (!microphoneReady) {
+      if (interrupt) speech.cancelSpeech();
+      listeningPending = true;
+      updateStatus();
+      const ok = await speech.checkMicrophone(toggleListening, {
+        isCurrent: () => request === listeningRequest && state.running
+      });
+      if (request !== listeningRequest || !state.running) return;
+      listeningPending = false;
+      if (!ok) {
+        updateStatus();
+        return;
+      }
+      microphoneReady = true;
+      clearError();
+    }
+    speech.setupRecognition(state.lang);
+    speech.enableListening({ interrupt });
+  }
+
+  function beginExam(session) {
     clearError();
     const lang = session.lang || PROMPT_LANG;
-    let micNote = '';
-    if (SpeechRecognitionCtor) {
-      const micOk = await speech.checkMicrophone(retryMicrophone, { speak: false });
-      if (micOk) speech.setupRecognition(lang);
-      else micNote = `${el.errorText.textContent} `;
-    }
 
     const restoredAnswers = session.questions.map((_, idx) => (
       session.answers && session.answers[idx]
@@ -463,9 +515,11 @@ export function createStudentController({ el, store, reportError, clearError }) 
 
     const count = state.questions.length;
     const intro = session.status === 'started'
-      ? `${micNote}Session restored. Continuing your exam.`
-      : `${micNote}Welcome to your exam. It has ${count} ${count === 1 ? 'question' : 'questions'}.`;
+      ? 'Session restored. Continuing your exam.'
+      : `Welcome to your exam. It has ${count} ${count === 1 ? 'question' : 'questions'}.`;
     announceQuestion(`${intro} ${getLangPack(state.lang).audioAdvice}`);
+    // Listening opens as soon as the guide ends, or right away if the microphone is already allowed.
+    turnListeningOn({ interrupt: false });
   }
 
   function restoreSubmitted(session) {
@@ -492,7 +546,7 @@ export function createStudentController({ el, store, reportError, clearError }) 
           ? 'Your session was removed or the server restarted. Finish locally and download your answers, or start over with a new code.'
           : 'This pairing code is no longer active on the server. Start over or reload for a new code.';
         reportError(msg, state.running ? null : createPairingSession, {
-          speakFn: (m) => speech.say(m, { resume: false })
+          speakFn: (m) => speech.say(m)
         });
       }
       return;
@@ -610,12 +664,12 @@ export function createStudentController({ el, store, reportError, clearError }) 
     document.addEventListener('pointerdown', unlockOnce, { once: true, passive: true });
     document.addEventListener('keydown', unlockOnce, { once: true, passive: true });
     el.newCode.addEventListener('click', reinitializePairing);
-    el.repeat.addEventListener('click', () => handleInput('repeat', 'Button'));
     el.before.addEventListener('click', () => handleInput('before', 'Button'));
     el.after.addEventListener('click', () => handleInput('after', 'Button'));
     el.confirm.addEventListener('click', () => handleInput('confirm', 'Button'));
     el.change.addEventListener('click', () => handleInput('change', 'Button'));
     if (el.summaryBtn) el.summaryBtn.addEventListener('click', () => handleInput('summary', 'Button'));
+    if (el.keywords) el.keywords.addEventListener('click', () => handleInput('keywords', 'Button'));
     el.submit.addEventListener('click', () => handleInput('submit', 'Button'));
     el.typedForm.addEventListener('submit', (event) => {
       event.preventDefault();
@@ -627,11 +681,30 @@ export function createStudentController({ el, store, reportError, clearError }) 
     el.download.addEventListener('click', downloadAnswers);
     el.restart.addEventListener('click', resetDevice);
 
+    const isTextField = (target) => Boolean(target && target.closest
+      && target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])'));
+
+    // Space and Escape only interrupt speech: they stop the app talking and open the microphone right away.
+    const stopSpeechAndListen = () => {
+      if (listeningPending) speech.cancelSpeech();
+      else turnListeningOn();
+    };
+
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && state.running && speech.isSpeaking()) {
-        speech.cancelSpeech();
-        speech.startListening();
+      if (event.key === ' ' && state.running && !isTextField(event.target)
+          && !event.altKey && !event.ctrlKey && !event.metaKey) {
+        // Space never scrolls the page or activates a focused button during the exam.
+        event.preventDefault();
+        if (speech.isSpeaking() && !event.repeat && !event.shiftKey) stopSpeechAndListen();
+        return;
       }
+      if (event.key === 'Escape' && state.running && speech.isSpeaking()) {
+        stopSpeechAndListen();
+      }
+    });
+    // Stops a focused button (e.g. Confirm) from also activating on Space.
+    document.addEventListener('keyup', (event) => {
+      if (event.key === ' ' && state.running && !isTextField(event.target)) event.preventDefault();
     });
 
     window.addEventListener('beforeunload', (event) => {

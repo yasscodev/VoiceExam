@@ -28,6 +28,7 @@ test('pairing code remains silent, including after reload', async () => {
     handlers: {},
     textContent: '',
     addEventListener(type, handler) { this.handlers[type] = handler; },
+    setAttribute() {},
     focus() {},
     append(...nodes) { this.children.push(...nodes); },
     prepend(node) { this.children.unshift(node); }
@@ -148,17 +149,27 @@ test('pairing code inputs advance, navigate, and accept pasted codes', async () 
 test('spoken command help names every supported command in each language', async () => {
   const { LANG_PACKS } = await import('../js/config.js');
   const { matchCommand } = await import('../js/voice-commands.js');
-  const commands = ['repeat', 'before', 'after', 'summary', 'submit', 'confirm', 'change'];
+  const commands = ['repeat', 'before', 'after', 'summary', 'submit', 'confirm', 'change', 'keywords'];
 
   for (const pack of Object.values(LANG_PACKS)) {
     assert.deepEqual(
-      pack.commandHelp.slice(1, 8).map((instruction) => matchCommand(instruction.split(/[,،]/)[0])),
+      pack.commandHelp.slice(1, 9).map((instruction) => matchCommand(instruction.split(/[,،]/)[0])),
       commands
     );
   }
 });
 
-test('speech pauses between parts and accepts an interruption while speaking', async () => {
+test('confirm reminder speaks the saved answer before the confirm and change words', async () => {
+  const { LANG_PACKS } = await import('../js/config.js');
+  const confirmWords = { 'en-US': 'confirm', 'fr-FR': 'confirmer', 'ar-SA': 'تأكيد' };
+
+  for (const [lang, pack] of Object.entries(LANG_PACKS)) {
+    const reminder = pack.confirmReminder('Paris');
+    assert.ok(reminder.indexOf('Paris') < reminder.indexOf(confirmWords[lang]), lang);
+  }
+});
+
+test('speech pauses recognition during prompts and respects the listening toggle', async () => {
   const keys = ['window', 'speechSynthesis', 'SpeechSynthesisUtterance'];
   const saved = new Map(keys.map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
   const setGlobal = (key, value) => Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
@@ -196,26 +207,36 @@ test('speech pauses between parts and accepts an interruption while speaking', a
     controller.setRunningCheck(() => true);
     controller.setupRecognition();
     controller.say([{ text: 'Question.' }, { text: 'Option A.' }]);
-    assert.equal(recognition.started, true);
+    assert.equal(recognition.started, false);
     assert.equal(controller.isSpeaking(), true);
     assert.equal(spoken.length, 1);
     assert.equal(spoken[0].rate, 0.85);
-    spoken[0].onend();
-    await new Promise((resolve) => setTimeout(resolve, 350));
-    assert.equal(spoken[1].text, 'Option A.');
-
-    const interim = [{ transcript: 'my answer' }];
-    interim.isFinal = false;
-    recognition.onresult({ resultIndex: 0, results: [interim] });
+    controller.enableListening();
     assert.equal(controller.isSpeaking(), false);
-    assert.ok(cancelled >= 2);
+    assert.equal(recognition.started, true);
+    spoken[0].onend();
+    assert.equal(spoken.length, 1);
+
+    controller.say([{ text: 'Question.' }, { text: 'Option A.' }]);
+    assert.equal(recognition.started, false);
     const final = [{ transcript: 'my answer' }];
     final.isFinal = true;
     recognition.onresult({ resultIndex: 0, results: [final] });
-    assert.deepEqual(heard, ['my answer']);
+    assert.deepEqual(heard, []);
     spoken[1].onend();
     await new Promise((resolve) => setTimeout(resolve, 350));
-    assert.equal(spoken.length, 2);
+    assert.equal(spoken[2].text, 'Option A.');
+    spoken[2].onend();
+    assert.equal(recognition.started, true);
+    recognition.onresult({ resultIndex: 0, results: [final] });
+    assert.deepEqual(heard, ['my answer']);
+    controller.stopListening();
+    recognition.onresult({ resultIndex: 0, results: [final] });
+    recognition.onend();
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    assert.equal(recognition.started, false);
+    assert.deepEqual(heard, ['my answer']);
+    assert.ok(cancelled >= 2);
   } finally {
     if (controller) {
       controller.cancelSpeech();

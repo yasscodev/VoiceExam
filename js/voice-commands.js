@@ -33,6 +33,11 @@ const COMMAND_ALIASES = {
     'submit', 'submit exam', 'finish', 'finish exam', 'done',
     'soumettre', 'terminer', 'envoyer', 'finir',
     'إرسال', 'ارسال', 'تسليم', 'إنهاء', 'انهاء'
+  ],
+  keywords: [
+    'keywords', 'keyword', 'list keywords', 'help', 'what can i say', 'commands',
+    'mots clés', 'mots cles', 'aide', 'liste des mots',
+    'الكلمات', 'الكلمات المفتاحية', 'مساعدة', 'الأوامر', 'الاوامر'
   ]
 };
 

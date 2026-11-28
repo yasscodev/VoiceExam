@@ -20,7 +20,7 @@ Set `PORT` to use another port, for example `PORT=3123 npm start`.
 
 The examiner can type or paste a pairing code into the six boxes. Use the arrow keys to move between boxes.
 
-Students can speak an answer or command while a question is being read. Use headphones to prevent the microphone from picking up the app's voice; speaker echo can otherwise interrupt reading or be mistaken for an answer or command. Recognition during speech depends on the browser and device.
+Once the welcome guide ends (or right away if the microphone is already allowed), the app reads each question and then waits for the student's answer or command. The microphone is off while the app reads so the app does not hear itself. Space (outside text fields) only stops the reading: while the app is reading, Space stops it and lets the student answer right away, with no sound or spoken cue. When the app is silent, Space does nothing. When an answer is captured, the app reads it back and then waits again. The status line shows the current state, and shows "Microphone is off. Press Retry." when the microphone is not open. Escape while the app is speaking does the same as Space. Saying "keywords", or pressing the Keywords button, reads the full list of spoken commands. When an answer is waiting for confirmation, the app first reads the saved answer, then asks the student to say confirm or change.
 
 ## Modular architecture
 

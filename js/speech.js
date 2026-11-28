@@ -70,6 +70,7 @@ function microphoneErrorMessage(err) {
 
 export function createSpeechController({ interimEl, onInput, onError, onLog, onStatusChange }) {
   let recognition = null;
+  let listeningEnabled = false;
   let wantListening = false;
   let speaking = false;
   let speechToken = 0;
@@ -78,10 +79,10 @@ export function createSpeechController({ interimEl, onInput, onError, onLog, onS
   let runningCheck = () => false;
 
   function updateStatus() {
-    onStatusChange({ speaking, wantListening });
+    onStatusChange({ speaking, wantListening, listeningEnabled });
   }
 
-  function stopListening() {
+  function pauseListening() {
     wantListening = false;
     if (recognition) {
       try {
@@ -93,15 +94,32 @@ export function createSpeechController({ interimEl, onInput, onError, onLog, onS
     updateStatus();
   }
 
+  function stopListening() {
+    listeningEnabled = false;
+    pauseListening();
+  }
+
   function startListening() {
-    if (!recognition || !runningCheck()) return;
+    if (!listeningEnabled || !recognition || !runningCheck() || speaking) return;
     wantListening = true;
     try {
       recognition.start();
-    } catch (_) {
-      /* already active or winding down; onend handles restart */
+    } catch (err) {
+      if (err.name !== 'InvalidStateError') {
+        wantListening = false;
+        listeningEnabled = false;
+        onError(`Speech recognition could not start: ${err.message}. Press Retry.`, null, { recognitionError: true });
+      }
     }
     updateStatus();
+  }
+
+  function enableListening({ interrupt = true } = {}) {
+    if (!recognition || !runningCheck()) return false;
+    listeningEnabled = true;
+    if (interrupt && speaking) cancelSpeech();
+    startListening();
+    return true;
   }
 
   function setupRecognition(lang = PROMPT_LANG) {
@@ -112,6 +130,7 @@ export function createSpeechController({ interimEl, onInput, onError, onLog, onS
       recognition.interimResults = true;
       recognition.maxAlternatives = 1;
       recognition.onresult = (event) => {
+        if (!listeningEnabled || !wantListening || speaking || !runningCheck()) return;
         let finalText = '';
         let interimText = '';
         let sawFinal = false;
@@ -125,18 +144,21 @@ export function createSpeechController({ interimEl, onInput, onError, onLog, onS
           }
         }
         interimEl.textContent = interimText ? `Hearing: ${interimText}` : '';
-        if (speaking && (interimText.trim() || finalText.trim())) cancelSpeech();
         if (!sawFinal) return;
         wantListening = false;
         onInput(finalText, 'Heard');
       };
       recognition.onerror = (event) => {
         if (event.error === 'no-speech' || event.error === 'aborted') return;
+        if (!listeningEnabled || !wantListening) return;
         wantListening = false;
+        listeningEnabled = false;
         onError(
           RECOGNITION_ERRORS[event.error] || `Speech recognition stopped with the error ${event.error}. Press Retry.`,
-          startListening
+          null,
+          { recognitionError: true }
         );
+        updateStatus();
       };
       recognition.onend = () => {
         interimEl.textContent = '';
@@ -177,6 +199,7 @@ export function createSpeechController({ interimEl, onInput, onError, onLog, onS
     partTimer = null;
     watchdogTimer = null;
     if (!resume || !runningCheck()) stopListening();
+    else pauseListening();
     if (spoken) onLog('App', spoken);
     speaking = true;
     updateStatus();
@@ -184,16 +207,17 @@ export function createSpeechController({ interimEl, onInput, onError, onLog, onS
     let finished = false;
     let lastProgressAt = Date.now();
 
-    const done = () => {
+    const done = (stopAudio = false) => {
       if (finished || token !== speechToken) return;
       finished = true;
       clearTimeout(partTimer);
       clearTimeout(watchdogTimer);
       partTimer = null;
       watchdogTimer = null;
+      if (stopAudio) speechSynthesis.cancel();
       speaking = false;
       if (resume && runningCheck()) startListening();
-      else updateStatus();
+      updateStatus();
     };
 
     if (!ttsSupported || !parts.length) {
@@ -212,20 +236,20 @@ export function createSpeechController({ interimEl, onInput, onError, onLog, onS
             return;
           }
         }
-        done();
+        done(true);
       }, 1500);
     };
 
     speechSynthesis.cancel();
     const speakPart = (index) => {
-      if (token !== speechToken) return;
+      if (finished || token !== speechToken) return;
       const part = parts[index];
       const utterance = new SpeechSynthesisUtterance(part.text);
       utterance.lang = part.lang;
       utterance.rate = 0.85;
       utterance.onstart = () => { lastProgressAt = Date.now(); };
       const next = () => {
-        if (token !== speechToken) return;
+        if (finished || token !== speechToken) return;
         lastProgressAt = Date.now();
         if (index === parts.length - 1) done();
         else partTimer = setTimeout(() => {
@@ -238,11 +262,10 @@ export function createSpeechController({ interimEl, onInput, onError, onLog, onS
       speechSynthesis.speak(utterance);
     };
     speakPart(0);
-    if (resume && runningCheck()) startListening();
     scheduleWatchdog();
   }
 
-  async function checkMicrophone(onRetry, { speak = true } = {}) {
+  async function checkMicrophone(onRetry, { speak = true, isCurrent = () => true } = {}) {
     if (!window.isSecureContext) {
       onError(
         'Voice input needs a secure address. Open this app at http://localhost:3000 on the laptop, or serve it over https. The buttons and text box still work.',
@@ -260,7 +283,7 @@ export function createSpeechController({ interimEl, onInput, onError, onLog, onS
       stream.getTracks().forEach((track) => track.stop());
       return true;
     } catch (err) {
-      onError(microphoneErrorMessage(err), onRetry, { speak });
+      if (isCurrent()) onError(microphoneErrorMessage(err), onRetry, { speak });
       return false;
     }
   }
@@ -271,10 +294,12 @@ export function createSpeechController({ interimEl, onInput, onError, onLog, onS
     say,
     cancelSpeech,
     setupRecognition,
+    enableListening,
     startListening,
     stopListening,
     checkMicrophone,
     isSpeaking: () => speaking,
-    isListening: () => wantListening
+    isListening: () => wantListening,
+    isListeningEnabled: () => listeningEnabled
   };
 }
