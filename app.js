@@ -4,7 +4,7 @@
   const PROMPT_LANG = 'en-US';
   const MAX_LOG_ENTRIES = 40;
   const MAX_CODE_ATTEMPTS = 20;
-  const EXAMINER_NAME = 'Prof. Samira Alaoui';
+  const EXAMINER_NAME = 'Prof. Driss Bennani';
   // 32 symbols with no I, O, 0 or 1. Each byte is masked with & 31, so every symbol is equally likely.
   const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const CODE_RE = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -49,6 +49,7 @@ D) Mars
     gate: $('gate'),
     gateStart: $('gate-start'),
     pairView: $('pair-view'),
+    pairTitle: $('pair-title'),
     pairCode: $('pair-code'),
     pairStatus: $('pair-status'),
     exam: $('exam-view'),
@@ -715,29 +716,15 @@ D) Mars
     }
   }
 
-  function setupRecognition(lang) {
-    if (!recognition) recognition = createRecognition();
-    recognition.lang = lang;
-  }
-
-  async function retryMicrophone() {
-    const ok = await checkMicrophone(retryMicrophone);
-    if (ok) {
-      setupRecognition(state.lang);
-      startListening();
-    }
-  }
-
   async function beginExam(session) {
     clearError();
-    const lang = session.lang || PROMPT_LANG;
-    // A failed microphone check never blocks the exam: the buttons and text box still work.
-    let micNote = '';
     if (SpeechRecognitionCtor) {
-      const micOk = await checkMicrophone(retryMicrophone, { speak: false });
-      if (micOk) setupRecognition(lang);
-      else micNote = `${el.errorText.textContent} `;
+      const ok = await checkMicrophone(() => beginExam(session));
+      if (!ok) return;
+      if (!recognition) recognition = createRecognition();
     }
+    const lang = session.lang || PROMPT_LANG;
+    if (recognition) recognition.lang = lang;
     Object.assign(state, {
       questions: session.questions,
       answers: session.questions.map(() => null),
@@ -752,7 +739,7 @@ D) Mars
     el.question.focus();
     syncProgress();
     const count = state.questions.length;
-    announceQuestion(`${micNote}Welcome to your exam. It has ${count} ${count === 1 ? 'question' : 'questions'}.`);
+    announceQuestion(`Welcome to your exam. It has ${count} ${count === 1 ? 'question' : 'questions'}.`);
   }
 
   // Sends the whole progress snapshot. Confirmed answers only, so the examiner never sees unconfirmed text.
@@ -800,8 +787,6 @@ D) Mars
     el.examinerLogin.hidden = name !== 'login';
     el.examinerApp.hidden = name !== 'examiner';
     el.examinerButton.hidden = name !== 'student';
-    // The gate sits over the whole page, so it must not cover the examiner panels.
-    el.gate.hidden = name !== 'student' || device.started;
   }
 
   function signIn() {
@@ -1289,6 +1274,5 @@ D) Mars
   renderPreview();
   showPanel('student');
   showStudentView('pair');
-  createPairingSession();
   el.gateStart.focus();
 })();
