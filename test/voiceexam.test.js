@@ -464,6 +464,15 @@ test('session-store enforces tokens, CAS, role guards, and TTL pruning', () => {
   assert.ok(store.get('ABCD23'));
 });
 
+test('session-store keeps a waiting code alive only when touched', () => {
+  const store = createSessionStore();
+  const { session: created } = store.create('DDDD23');
+  const t0 = created.updatedAt;
+  store.touch('DDDD23', t0 + 25 * 60 * 1000);
+  assert.deepEqual(store.prune(t0 + 40 * 60 * 1000), []);
+  assert.deepEqual(store.prune(t0 + 60 * 60 * 1000), ['DDDD23']);
+});
+
 test('server HTTP whitelist and full WebSocket lifecycle, security, and unpair', async () => {
   const instance = createVoiceExamServer({ port: 0 });
   await new Promise((resolve) => instance.server.listen(0, resolve));

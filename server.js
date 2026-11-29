@@ -120,6 +120,9 @@ function createVoiceExamServer({ port = PORT, rootDir = __dirname } = {}) {
   });
 
   const pruneTimer = setInterval(() => {
+    for (const watcher of watchers) {
+      if (watcher.code) store.touch(watcher.code);
+    }
     for (const code of store.prune()) broadcast(code);
   }, PRUNE_INTERVAL_MS);
   pruneTimer.unref();
