@@ -331,6 +331,52 @@ test('exam-parser handles empty, unusual, A-H choices, and long questions', asyn
   assert.ok(longParsed[0].text.length > 1000);
 });
 
+test('exam-parser reads roman numerals without blank lines and keeps C/D choices', async () => {
+  const { parser } = await loadClientModules();
+  const { questions, warnings } = parser.analyzeExam([
+    'i. What is 2+2?',
+    'A) 3',
+    'B) 4',
+    'C) 5',
+    'D) 6',
+    'ii. Capital of France?',
+    'A) Paris',
+    'B) Rome'
+  ].join('\n'));
+
+  assert.deepEqual(warnings, []);
+  assert.deepEqual(questions.map((q) => [q.number, q.text, q.choices.length]), [
+    [1, 'What is 2+2?', 4],
+    [2, 'Capital of France?', 2]
+  ]);
+  assert.deepEqual(questions[0].choices[2], { label: 'C', text: '5' });
+});
+
+test('analyzeExam warns about out-of-order numbers and merged questions', async () => {
+  const { parser } = await loadClientModules();
+  const { questions, warnings } = parser.analyzeExam([
+    'i. Alpha',
+    'A) one',
+    'B) two',
+    'iii. Beta',
+    'A) three',
+    'B) four',
+    '3. Gamma',
+    'ii. Delta',
+    'A) only'
+  ].join('\n'));
+
+  assert.equal(questions[0].choices[1].text, 'two iii. Beta');
+  assert.equal(questions[1].text, 'Gamma ii. Delta');
+  assert.deepEqual(warnings, [
+    'Line 4: "iii." is out of order, so check the numbering.',
+    'Line 7: question 3 is out of order (expected 2).',
+    'Line 8: "ii." is out of order, so check the numbering.',
+    'Question 1 has a choice label twice. Two questions may have been merged; check the blank lines.',
+    'Question 2 has only one answer choice.'
+  ]);
+});
+
 test('voice-commands supports multilingual commands, escape prefix, and MCQ disambiguation', async () => {
   const { commands } = await loadClientModules();
 

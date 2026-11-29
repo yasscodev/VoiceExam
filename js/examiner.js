@@ -1,5 +1,5 @@
 import { CODE_RE, EXAMINER_NAME, ROSTER, SAMPLE_EXAM } from './config.js';
-import { parseExam } from './exam-parser.js';
+import { analyzeExam, parseExam } from './exam-parser.js';
 
 function statusText(session) {
   const answered = Object.keys(session.answers || {}).length;
@@ -40,8 +40,71 @@ export function createExaminerController({ el, store, showPanel }) {
     el.navUpload.className = name === 'upload' ? '' : 'secondary';
     el.navMonitor.className = name === 'monitor' ? '' : 'secondary';
     if (name === 'students') renderStudents();
-    if (name === 'upload') renderSendButton();
+    if (name === 'upload') {
+      showExamStep('choose');
+      return;
+    }
     sections[name].querySelector('h2').focus();
+  }
+
+  function setNavCollapsed(collapsed) {
+    el.examinerApp.classList.toggle('nav-collapsed', collapsed);
+    el.navToggle.setAttribute('aria-expanded', String(!collapsed));
+    el.navToggleLabel.textContent = collapsed ? 'Expand menu' : 'Collapse menu';
+  }
+
+  const PANEL_MIN_WIDTH = 240;
+  const PANEL_MAX_WIDTH = 640;
+
+  function setPanelWidth(px) {
+    const width = Math.min(PANEL_MAX_WIDTH, Math.max(PANEL_MIN_WIDTH, Math.round(px)));
+    el.editorShell.style.setProperty('--panel-width', `${width}px`);
+  }
+
+  function startPanelResize(event) {
+    if (event.button !== 0 || event.target.closest('button') || el.editorShell.classList.contains('side-collapsed')) return;
+    event.preventDefault();
+    const startX = event.clientX;
+    const startWidth = el.editorSide.getBoundingClientRect().width;
+    const onMove = (moveEvent) => setPanelWidth(startWidth + (startX - moveEvent.clientX));
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  }
+
+  function setSideCollapsed(collapsed) {
+    el.editorShell.classList.toggle('side-collapsed', collapsed);
+    el.sideToggle.setAttribute('aria-expanded', String(!collapsed));
+    el.sideToggleText.textContent = collapsed ? 'Show panel' : 'Hide panel';
+  }
+
+  // The preview panel is one element that moves between the editor and send steps.
+  function showExamStep(step) {
+    const steps = { choose: el.stepChoose, edit: el.stepEdit, send: el.stepSend };
+    for (const [key, node] of Object.entries(steps)) node.hidden = key !== step;
+    el.exMessage.hidden = true;
+    if (step === 'edit') {
+      setNavCollapsed(true);
+      setSideCollapsed(false);
+      el.previewSlotEdit.append(el.examPreview);
+    }
+    if (step === 'send') {
+      el.previewSlotSend.append(el.examPreview);
+      el.sendLang.textContent = el.examLang.selectedOptions[0].textContent;
+      renderSendButton();
+    }
+    steps[step].querySelector('.step-title').focus();
+  }
+
+  function goToSend() {
+    if (!analyzeExam(el.examInput.value).questions.length) {
+      showMessage('No questions found yet. Separate questions with a blank line, or number them, then press Next again.', true);
+      return;
+    }
+    showExamStep('send');
   }
 
   function showMessage(text, isError = false) {
@@ -203,23 +266,49 @@ export function createExaminerController({ el, store, showPanel }) {
     }
   }
 
+  function renderLineNumbers() {
+    const count = el.examInput.value.split('\n').length;
+    el.examGutter.textContent = Array.from({ length: count }, (_, i) => i + 1).join('\n');
+  }
+
   function renderPreview() {
-    const questions = parseExam(el.examInput.value);
+    const { questions, warnings } = analyzeExam(el.examInput.value);
     el.preview.replaceChildren(
       ...questions.map((q) => {
         const li = document.createElement('li');
-        const options = q.choices.length
-          ? `${q.choices.length} ${q.choices.length === 1 ? 'option' : 'options'}`
-          : 'no options';
-        li.textContent = `Question ${q.number}: ${q.text} (${options})`;
+        const title = document.createElement('strong');
+        title.textContent = `Question ${q.number}: ${q.text}`;
+        li.append(title);
+        if (q.choices.length) {
+          const choices = document.createElement('ul');
+          choices.append(...q.choices.map((choice) => {
+            const item = document.createElement('li');
+            item.textContent = `${choice.label}) ${choice.text}`;
+            return item;
+          }));
+          li.append(choices);
+        } else {
+          li.append(' (no answer choices)');
+        }
         return li;
       })
     );
-    if (!questions.length) {
-      const li = document.createElement('li');
-      li.textContent = 'No questions yet. Separate questions with a blank line.';
-      el.preview.append(li);
+    el.previewSummary.textContent = questions.length
+      ? `${questions.length} ${questions.length === 1 ? 'question' : 'questions'} found.`
+      : 'No questions yet. Separate questions with a blank line, or number them.';
+
+    const notes = warnings.map((warning) => {
+      const p = document.createElement('p');
+      p.textContent = warning;
+      return p;
+    });
+    if (notes.length) {
+      const heading = document.createElement('strong');
+      heading.textContent = 'Check these before sending:';
+      notes.unshift(heading);
     }
+    el.previewWarnings.hidden = !notes.length;
+    el.previewWarnings.replaceChildren(...notes);
   }
 
   async function sendExam() {
@@ -254,10 +343,14 @@ export function createExaminerController({ el, store, showPanel }) {
   async function loadExamFile() {
     const file = el.examFile.files[0];
     if (!file) return;
+    const replacing = el.examInput.value.trim() !== '';
     try {
       el.examInput.value = await file.text();
+      el.examFile.value = '';
+      renderLineNumbers();
       renderPreview();
-      showMessage(`Loaded ${file.name}. Check the questions below, then send the exam.`);
+      showExamStep('edit');
+      showMessage(`Loaded ${file.name}${replacing ? ', replacing the earlier editor text' : ''}. Check the questions, then press Next.`);
     } catch (err) {
       showMessage(`Could not read ${file.name}: ${err.message}`, true);
     }
@@ -404,7 +497,7 @@ export function createExaminerController({ el, store, showPanel }) {
     examiner.sessions.clear();
     examiner.cards.clear();
     el.cards.replaceChildren();
-    el.profName.textContent = `Signed in as ${EXAMINER_NAME} (demo account)`;
+    el.profName.textContent = EXAMINER_NAME;
     el.monitorEmpty.textContent = 'No students are paired yet. Use Pair students to link a device.';
     renderClasses();
     try {
@@ -442,6 +535,14 @@ export function createExaminerController({ el, store, showPanel }) {
     el.signOut.addEventListener('click', signOut);
     el.navClasses.addEventListener('click', () => showExaminerSection('classes'));
     el.navUpload.addEventListener('click', () => showExaminerSection('upload'));
+    el.navToggle.addEventListener('click', () => setNavCollapsed(!el.examinerApp.classList.contains('nav-collapsed')));
+    el.chooseUpload.addEventListener('click', () => el.examFile.click());
+    el.chooseEditor.addEventListener('click', () => showExamStep('edit'));
+    el.sideToggle.addEventListener('click', () => setSideCollapsed(!el.editorShell.classList.contains('side-collapsed')));
+    el.editorSplitter.addEventListener('pointerdown', startPanelResize);
+    el.backToChoose.addEventListener('click', () => showExamStep('choose'));
+    el.toSend.addEventListener('click', goToSend);
+    el.backToEdit.addEventListener('click', () => showExamStep('edit'));
     el.navMonitor.addEventListener('click', () => showExaminerSection('monitor'));
     el.canvasAll.addEventListener('click', () => {
       showMessage('Canvas is not connected in this demo. No student answers were uploaded.', true);
@@ -484,9 +585,12 @@ export function createExaminerController({ el, store, showPanel }) {
       });
     });
     el.examInput.addEventListener('input', renderPreview);
+    el.examInput.addEventListener('input', renderLineNumbers);
+    el.examInput.addEventListener('scroll', () => { el.examGutter.scrollTop = el.examInput.scrollTop; });
     el.examFile.addEventListener('change', loadExamFile);
     el.sample.addEventListener('click', () => {
       el.examInput.value = SAMPLE_EXAM;
+      renderLineNumbers();
       renderPreview();
     });
     el.send.addEventListener('click', sendExam);
@@ -495,6 +599,7 @@ export function createExaminerController({ el, store, showPanel }) {
   return {
     init() {
       bindEvents();
+      renderLineNumbers();
       renderPreview();
     },
     async onReconnect() {

@@ -352,12 +352,14 @@
     #examiner-app {
       display: grid;
       grid-template-columns: 248px minmax(0, 1fr);
-      grid-template-rows: auto auto 1fr;
+      grid-template-rows: auto minmax(0, 1fr);
       min-height: 100vh;
     }
     #examiner-app > nav {
       grid-column: 1;
-      grid-row: 1 / 4;
+      grid-row: 1 / -1;
+      min-height: 0;
+      overflow-y: auto;
       display: flex;
       flex-direction: column;
       flex-wrap: nowrap;
@@ -369,20 +371,23 @@
     }
     .nav-brand {
       display: block;
-      padding: 0 12px 30px;
+      padding: 0 12px 8px;
       color: #fff;
       font-size: 1.8rem;
       font-weight: 750;
       letter-spacing: -0.05em;
+      text-align: center;
     }
-    .nav-caption {
+    .nav-version {
       display: block;
-      padding: 0 12px 12px;
+      width: fit-content;
+      margin: 0 auto 28px;
+      padding: 3px 14px;
       color: #c3d6f1;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
       font-size: 0.85rem;
-      font-weight: 600;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
+      letter-spacing: 0.04em;
     }
     #examiner-app > nav button,
     #examiner-app > nav button.secondary {
@@ -406,36 +411,216 @@
     }
     #examiner-app > nav svg { flex: 0 0 22px; width: 22px; height: 22px; }
     #examiner-app > nav button:focus-visible { outline-color: #fff; outline-offset: -4px; }
-    #btn-signout { margin-top: 24px; }
-    #prof-name {
-      grid-column: 2;
-      grid-row: 1;
-      margin: 0;
-      padding: 28px clamp(24px, 4vw, 52px);
-      color: var(--muted);
-      font-size: 1rem;
-      text-align: right;
+    #btn-nav-toggle { margin-bottom: 12px; }
+    #btn-nav-toggle svg { transition: transform 0.2s ease; }
+    .nav-footer {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      background: #13305c;
+      border: 1px solid #24467a;
+      border-radius: 12px;
     }
+    .nav-avatar {
+      flex: 0 0 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      color: #fff;
+      background: #3d6bb3;
+      border-radius: 50%;
+    }
+    .nav-avatar svg { width: 22px; height: 22px; }
+    .nav-user { flex: 1 1 auto; min-width: 0; }
+    #prof-name {
+      margin: 0;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+    .nav-role { display: block; color: #c3d6f1; font-size: 0.85rem; }
+    #examiner-app > nav .nav-footer .nav-signout { flex: 0 0 auto; width: auto; min-width: 0; min-height: 40px; padding: 8px; }
     #ex-message {
       grid-column: 2;
-      grid-row: 2;
-      margin: 0 clamp(24px, 4vw, 52px) 20px;
+      grid-row: 1;
+      margin: 24px clamp(24px, 4vw, 52px) 0;
     }
     #examiner-app > section {
       grid-column: 2;
-      grid-row: 3;
-      align-self: start;
+      grid-row: 2;
+      align-self: stretch;
       min-width: 0;
-      margin: 0 clamp(24px, 4vw, 52px) 48px;
+      min-height: 0;
+      overflow-y: auto;
+      margin: 24px clamp(24px, 4vw, 52px);
       padding: clamp(24px, 3vw, 36px);
       background: #fff;
       border: 1px solid #e0e5ed;
       border-radius: 14px;
     }
-    #examiner-app > section > h2 {
+    #examiner-app > section > h2,
+    #examiner-app .exam-step > h2 {
       padding-bottom: 22px;
       border-bottom: 1px solid #e0e5ed;
       margin-bottom: 24px;
+    }
+    .exam-step > h3 { margin-top: 0; }
+    .choice-hint { display: block; margin-top: 6px; color: var(--muted); font-size: 1rem; font-weight: 400; }
+    .editor-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #e0e5ed;
+    }
+    #ex-upload { display: flex; flex-direction: column; }
+    #exam-step-edit { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+    .editor-header { flex: none; }
+    .editor-header h2 { margin: 0; }
+    .editor-header .step-title { margin: 4px 0 0; color: var(--muted); font-size: 1.2rem; font-weight: 400; }
+    .editor-header .controls { margin: 0; }
+    .editor-header .controls button { white-space: nowrap; }
+    .editor-shell {
+      --panel-width: 380px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 20px var(--panel-width);
+      align-items: stretch;
+      flex: 1 1 auto;
+      min-height: 240px;
+    }
+    .editor-shell.side-collapsed { grid-template-columns: minmax(0, 1fr) 20px; }
+    .editor-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+    .code-editor {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+    }
+    .line-gutter {
+      flex: 0 0 56px;
+      margin: 0;
+      padding: 12px 12px 12px 0;
+      overflow: hidden;
+      text-align: right;
+      white-space: pre;
+      user-select: none;
+      background: #eef2f8;
+      border-right: 1px solid var(--border);
+      color: var(--muted);
+      font-family: ui-monospace, Consolas, "Courier New", monospace;
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+    .code-editor textarea {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      margin: 0;
+      padding: 12px 16px;
+      border: 0;
+      border-radius: 0;
+      resize: none;
+      white-space: pre;
+      overflow: auto;
+      font-family: ui-monospace, Consolas, "Courier New", monospace;
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+    .editor-splitter {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 0 16px;
+      background: var(--navy);
+      cursor: col-resize;
+      touch-action: none;
+    }
+    .editor-splitter #btn-side-toggle {
+      width: 32px;
+      height: 32px;
+      min-width: 0;
+      min-height: 0;
+      padding: 0;
+      display: grid;
+      place-items: center;
+      background: #ffffff;
+      color: var(--navy);
+      border: 2px solid var(--border);
+      border-radius: 50%;
+    }
+    .splitter-grip {
+      flex: 1;
+      max-height: 90px;
+      margin: auto 0;
+      width: 6px;
+      background-image: radial-gradient(circle, rgba(255, 255, 255, 0.7) 1.2px, transparent 1.6px);
+      background-size: 6px 9px;
+    }
+    .editor-side { min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 0 16px; overflow-y: auto; font-size: 1rem; }
+    .editor-side h4 { margin: 0 0 12px; color: var(--navy); font-size: 1.25rem; }
+    .editor-shell.side-collapsed .editor-side,
+    .editor-shell.side-collapsed .splitter-grip { display: none; }
+    .chevron { display: inline-block; font-size: 1.4rem; line-height: 1; transition: transform 0.2s; }
+    .editor-shell.side-collapsed .chevron { transform: rotate(180deg); }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+    .side-body label { margin: 0 0 4px; font-size: 0.95rem; }
+    .side-body select { width: 100%; min-width: 0; min-height: 40px; padding: 6px 10px; font-size: 1rem; }
+    .exam-preview { font-size: 0.95rem; }
+    .exam-preview h4 { margin: 8px 0 6px; color: var(--navy); font-size: 1.05rem; }
+    .exam-preview .preview ul { margin: 4px 0 0; padding-left: 22px; }
+    .exam-preview .preview > li { padding: 6px 10px; margin-bottom: 6px; background: #fff; border: 1px solid var(--border); border-radius: 6px; }
+    .exam-preview .preview li ul li { margin-bottom: 2px; }
+    .exam-preview .banner { font-size: 0.9rem; }
+    .exam-preview .banner p { margin: 3px 0; }
+    .exam-preview .banner strong { display: block; margin-bottom: 3px; }
+    @media (max-width: 1000px) {
+      .editor-shell,
+      .editor-shell.side-collapsed { grid-template-columns: minmax(0, 1fr); height: auto; }
+      .code-editor { min-height: 320px; }
+      .editor-splitter { flex-direction: row; justify-content: center; padding: 8px; }
+      .splitter-grip { display: none; }
+      .editor-splitter #btn-side-toggle { width: 32px; height: 32px; }
+      .editor-splitter .chevron { transform: rotate(-90deg); }
+      .editor-shell.side-collapsed .editor-splitter .chevron { transform: rotate(90deg); }
+      .editor-side { padding: 0; }
+    }
+    @media (min-width: 801px) {
+      body:has(#examiner-app:not([hidden])) { overflow: hidden; }
+      #examiner-app { height: 100vh; height: 100dvh; }
+      #examiner-app.nav-collapsed { grid-template-columns: 84px minmax(0, 1fr); }
+      #examiner-app.nav-collapsed > nav { padding: 24px 12px; }
+      #examiner-app.nav-collapsed .nav-brand,
+      #examiner-app.nav-collapsed .nav-version,
+      #examiner-app.nav-collapsed .nav-user { display: none; }
+      #examiner-app.nav-collapsed .nav-footer { flex-direction: column; gap: 8px; padding: 8px 0; background: none; border-color: transparent; }
+      #examiner-app.nav-collapsed > nav button { justify-content: center; gap: 0; padding: 12px 0; }
+      #examiner-app.nav-collapsed #btn-nav-toggle svg { transform: rotate(180deg); }
+      #examiner-app.nav-collapsed .nav-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
     }
     #class-list {
       display: grid;
@@ -523,11 +708,9 @@
       .login-content { padding: 24px 0 48px; }
       #examiner-app { display: block; }
       #examiner-app > nav { padding: 18px 16px; }
+      #examiner-app > nav #btn-nav-toggle { display: none; }
       .nav-brand { padding: 0 8px 8px; }
-      .nav-caption { padding: 0 8px 4px; }
       #examiner-app > nav button { min-height: 48px; }
-      #btn-signout { margin-top: 0; }
-      #prof-name { padding: 20px 24px; text-align: left; }
       #examiner-app > section { margin: 0 16px 32px; }
       #ex-message { margin: 0 16px 20px; }
     }
@@ -652,14 +835,21 @@
   </section>
 
   <section id="examiner-app" aria-label="Examiner" hidden>
-    <p id="prof-name" class="label"></p>
-    <nav class="controls" aria-label="Examiner sections">
+    <nav id="examiner-nav" class="controls" aria-label="Examiner sections">
+      <button id="btn-nav-toggle" class="secondary" type="button" aria-controls="examiner-nav" aria-expanded="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg><span id="nav-toggle-label" class="nav-label">Collapse menu</span></button>
       <span class="nav-brand" aria-hidden="true">VoiceExam</span>
-      <span class="nav-caption" aria-hidden="true">Examiner workspace</span>
-      <button id="nav-classes" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"></circle><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 8a3 3 0 0 1 0 6M18 16a5 5 0 0 1 3 4"></path></svg>Pair students</button>
-      <button id="nav-upload" class="secondary" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4"></path></svg>Upload exam</button>
-      <button id="nav-monitor" class="secondary" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"></rect><path d="M8 21h8M12 18v3M6 12h3l2-4 2 6 2-2h3"></path></svg>Live monitor</button>
-      <button id="btn-signout" class="secondary" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H5v16h5M14 8l4 4-4 4M8 12h10"></path></svg>Sign out</button>
+      <span class="nav-version" aria-hidden="true">Demo</span>
+      <button id="nav-classes" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"></circle><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 8a3 3 0 0 1 0 6M18 16a5 5 0 0 1 3 4"></path></svg><span class="nav-label">Pair students</span></button>
+      <button id="nav-upload" class="secondary" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4"></path></svg><span class="nav-label">Upload exam</span></button>
+      <button id="nav-monitor" class="secondary" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"></rect><path d="M8 21h8M12 18v3M6 12h3l2-4 2 6 2-2h3"></path></svg><span class="nav-label">Live monitor</span></button>
+      <div class="nav-footer">
+        <span class="nav-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"></path></svg></span>
+        <div class="nav-user">
+          <p id="prof-name"></p>
+          <span class="nav-role">Examiner</span>
+        </div>
+        <button id="btn-signout" class="secondary nav-signout" type="button" aria-label="Sign out" title="Sign out"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H5v16h5M14 8l4 4-4 4M8 12h10"></path></svg></button>
+      </div>
     </nav>
     <div id="ex-message" class="banner" role="status" hidden></div>
 
@@ -697,26 +887,74 @@
       </form>
     </section>
 
-    <section id="ex-upload" aria-labelledby="upload-title" hidden>
-      <h2 id="upload-title" tabindex="-1">Upload exam</h2>
-      <label for="exam-file">Load a .txt file</label>
-      <input id="exam-file" type="file" accept=".txt,text/plain">
-      <label for="exam-input">Questions and answer choices</label>
-      <p class="hint">
-        Separate questions with a blank line. Put the answer choices on the lines under each question, such as <strong>A) Paris</strong>.
-      </p>
-      <textarea id="exam-input" spellcheck="false"></textarea>
-      <label for="exam-lang">Reading language</label>
-      <select id="exam-lang">
-        <option value="en-US">English</option>
-        <option value="fr-FR">French</option>
-        <option value="ar-SA">Arabic</option>
-      </select>
-      <h3>Questions found</h3>
-      <ol id="preview" class="preview"></ol>
-      <div class="controls">
-        <button id="btn-sample" class="secondary" type="button">Load sample exam</button>
-        <button id="btn-send" type="button">Send exam to 0 students</button>
+    <section id="ex-upload" aria-label="Upload exam" hidden>
+      <input id="exam-file" type="file" accept=".txt,text/plain" hidden>
+
+      <div id="exam-step-choose" class="exam-step">
+        <h2>Upload exam</h2>
+        <h3 class="step-title" tabindex="-1">Step 1 of 3: Choose how to add the exam</h3>
+        <div class="choice-list">
+          <button id="btn-choose-upload" type="button">Upload a text file (.txt)<span class="choice-hint">Load the file, then check the questions in the editor.</span></button>
+          <button id="btn-choose-editor" type="button">Use the built-in editor<span class="choice-hint">Type or paste the questions yourself.</span></button>
+        </div>
+      </div>
+
+      <div id="exam-step-edit" class="exam-step" hidden>
+        <div class="editor-header">
+          <div>
+            <h2>Upload exam</h2>
+            <h3 class="step-title" tabindex="-1">Step 2 of 3: Check the exam text</h3>
+          </div>
+          <div class="controls">
+            <button id="btn-back-choose" class="secondary" type="button">Back</button>
+            <button id="btn-sample" class="secondary" type="button">Load sample exam</button>
+            <button id="btn-to-send" type="button">Next: preview</button>
+          </div>
+        </div>
+        <div id="editor-shell" class="editor-shell">
+          <div class="editor-main">
+            <div class="code-editor">
+              <div id="exam-gutter" class="line-gutter" aria-hidden="true">1</div>
+              <textarea id="exam-input" wrap="off" spellcheck="false" aria-label="Questions and answer choices" placeholder="Separate questions with a blank line, or number them (1. 2. or i. ii.). Put the answer choices on the lines under each question, such as A) Paris."></textarea>
+            </div>
+          </div>
+          <div id="editor-splitter" class="editor-splitter" title="Drag to resize the preview panel">
+            <button id="btn-side-toggle" type="button" aria-controls="editor-side" aria-expanded="true">
+              <span class="chevron" aria-hidden="true">›</span><span id="side-toggle-text" class="sr-only">Hide panel</span>
+            </button>
+            <span class="splitter-grip" aria-hidden="true"></span>
+          </div>
+          <aside id="editor-side" class="editor-side" aria-labelledby="side-title">
+            <h4 id="side-title">Preview</h4>
+            <div id="side-body" class="side-body">
+              <label for="exam-lang">Reading language</label>
+              <select id="exam-lang">
+                <option value="en-US">English</option>
+                <option value="fr-FR">French</option>
+                <option value="ar-SA">Arabic</option>
+              </select>
+              <div id="preview-slot-edit">
+                <section id="exam-preview" class="exam-preview" aria-labelledby="preview-title">
+                  <h4 id="preview-title">What the app understood</h4>
+                  <p id="preview-summary" class="hint"></p>
+                  <div id="preview-warnings" class="banner" hidden></div>
+                  <ol id="preview" class="preview"></ol>
+                </section>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <div id="exam-step-send" class="exam-step" hidden>
+        <h2>Upload exam</h2>
+        <h3 class="step-title" tabindex="-1">Step 3 of 3: Preview and send</h3>
+        <p class="hint">Reading language: <strong id="send-lang"></strong></p>
+        <div id="preview-slot-send"></div>
+        <div class="controls">
+          <button id="btn-back-edit" class="secondary" type="button">Back to editing</button>
+          <button id="btn-send" type="button">Send exam to 0 students</button>
+        </div>
       </div>
     </section>
 
